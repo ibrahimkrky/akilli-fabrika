@@ -1,0 +1,89 @@
+import { Link } from 'react-router-dom'
+import { useApi } from '../api.js'
+import { num, pct } from '../format.js'
+import { Card, Kpi } from '../components/ui.jsx'
+
+function Row({ k, name, to }) {
+  const dur = (s) => (s == null ? '–' : `${num(s / 60, 0)} dk`)
+  return (
+    <tr>
+      <td>{to ? <Link to={to}><b>{k.ref}</b></Link> : <b>{name || k.ref}</b>} {to && name}</td>
+      <td className="r">{dur(k.planned_s)}</td>
+      <td className="r">{dur(k.down_s)}</td>
+      <td className="r">{pct(k.availability)}</td>
+      <td className="r">{pct(k.performance)}</td>
+      <td className="r">{pct(k.quality)}</td>
+      <td className="r"><b>{pct(k.oee)}</b></td>
+      <td className="r">{num(k.good_parts, 0)}</td>
+      <td className="r">{num(k.scrap_parts, 0)}</td>
+      <td className="r">{num(k.energy_kwh, 1)}</td>
+      <td className="r">{num(k.kwh_per_unit, 3)}</td>
+    </tr>
+  )
+}
+
+const HEAD = (
+  <thead>
+    <tr>
+      <th>Kapsam</th><th className="r">Planlı</th><th className="r">Duruş</th><th className="r">A</th>
+      <th className="r">P</th><th className="r">Q</th><th className="r">OEE</th><th className="r">İyi</th>
+      <th className="r">Fire</th><th className="r">kWh</th><th className="r">kWh/adet</th>
+    </tr>
+  </thead>
+)
+
+export default function Oee() {
+  const { data: kpis } = useApi('/api/v1/kpi/oee', 5000)
+  const { data: machines } = useApi('/api/v1/machines')
+  const { data: shift } = useApi('/api/v1/shift', 30000)
+  const names = Object.fromEntries((machines || []).map((m) => [m.id, m.name]))
+  const lineNames = Object.fromEntries((machines || []).map((m) => [m.line_id, m.line_name]))
+  const by = (scope) => (kpis || []).filter((k) => k.scope === scope)
+  const plant = by('tesis')[0]
+  const aux = by('yardimci')[0]
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <h1>OEE ve üretim</h1>
+        <span className="muted">{shift ? `Vardiya ${shift.label}` : ''}</span>
+      </div>
+      <div className="kpis">
+        <Kpi label="Tesis OEE" value={pct(plant?.oee)} />
+        <Kpi label="Kullanılabilirlik" value={pct(plant?.availability)} />
+        <Kpi label="Performans" value={pct(plant?.performance)} />
+        <Kpi label="Kalite" value={pct(plant?.quality)} />
+        <Kpi label="Yardımcı sistem enerjisi" value={num(aux?.energy_kwh, 1)} unit="kWh" sub="Makinelere dağıtılmaz" />
+      </div>
+
+      <Card title="Hat ve tesis">
+        <table className="table">
+          {HEAD}
+          <tbody>
+            {by('hat').map((k) => <Row key={k.ref} k={k} name={lineNames[k.ref]} />)}
+            {plant && <Row k={plant} name="Tesis" />}
+          </tbody>
+        </table>
+        <p className="muted small">
+          Hat ve tesis OEE'si makine ortalaması değil, toplam süre ve adetlerden hesaplanır. Hat birim enerjisinin paydası,
+          hattın son makinesinin iyi ürün adedidir (seri hatta parça her makinede yeniden sayılmaz).
+        </p>
+      </Card>
+
+      <Card title="Makineler">
+        <table className="table">
+          {HEAD}
+          <tbody>
+            {by('makine').filter((k) => k.oee !== null).map((k) => (
+              <Row key={k.ref} k={k} name={names[k.ref]} to={`/makine/${k.ref}`} />
+            ))}
+          </tbody>
+        </table>
+        <p className="muted small">
+          Duruş = arıza + beklemede. Planlı bakım ve vardiya dışı (kapalı) süre planlı süreden düşülür.
+          Performans 1 ile sınırlandırılır.
+        </p>
+      </Card>
+    </div>
+  )
+}

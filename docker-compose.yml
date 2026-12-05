@@ -1,0 +1,136 @@
+# Akıllı Fabrika İzleme Sistemi — tek komutla kurulum (NFR-05):
+#   docker compose up -d --build
+# Arayüz: http://localhost:8080   API belgeleri: http://localhost:8000/docs   E-posta (geliştirme): http://localhost:8025
+
+x-python-env: &python-env
+  POSTGRES_HOST: db
+  POSTGRES_DB: ${POSTGRES_DB}
+  POSTGRES_USER: ${POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  MQTT_HOST: mosquitto
+  MQTT_PORT: "1883"
+  VARDIYALAR: ${VARDIYALAR}
+  FABRIKA_TZ: ${FABRIKA_TZ}
+  PYTHONUNBUFFERED: "1"
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: fabrika-mosquitto
+    entrypoint: ["/bin/sh", "/mosquitto/config/entrypoint.sh"]
+    environment:
+      MQTT_SIMULATOR_PASS: ${MQTT_SIMULATOR_PASS}
+      MQTT_INGESTION_PASS: ${MQTT_INGESTION_PASS}
+      MQTT_API_PASS: ${MQTT_API_PASS}
+      MQTT_ADMIN_PASS: ${MQTT_ADMIN_PASS}
+    volumes:
+      - ./mosquitto:/mosquitto/config:ro
+      - mosquitto-data:/mosquitto/data
+    ports:
+      - "127.0.0.1:1883:1883"
+    restart: unless-stopped
+
+  db:
+    image: timescale/timescaledb:latest-pg16
+    container_name: fabrika-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  simulator:
+    build: { context: ., dockerfile: services/simulator/Dockerfile }
+    container_name: fabrika-simulator
+    environment:
+      <<: *python-env
+      MQTT_USER: simulator
+      MQTT_PASS: ${MQTT_SIMULATOR_PASS}
+      SIM_MTBF_DAKIKA: ${SIM_MTBF_DAKIKA}
+      SIM_MTTR_MIN_DAKIKA: ${SIM_MTTR_MIN_DAKIKA}
+      SIM_MTTR_MAX_DAKIKA: ${SIM_MTTR_MAX_DAKIKA}
+      SIM_BEKLEME_ARASI_DAKIKA: ${SIM_BEKLEME_ARASI_DAKIKA}
+      SIM_FIRE_ORANI: ${SIM_FIRE_ORANI}
+    depends_on: [mosquitto]
+    restart: unless-stopped
+
+  ingestion:
+    build: { context: ., dockerfile: services/ingestion/Dockerfile }
+    container_name: fabrika-ingestion
+    environment:
+      <<: *python-env
+      MQTT_USER: ingestion
+      MQTT_PASS: ${MQTT_INGESTION_PASS}
+    depends_on:
+      mosquitto: { condition: service_started }
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  analysis:
+    build: { context: ., dockerfile: services/analysis/Dockerfile }
+    container_name: fabrika-analysis
+    environment:
+      <<: *python-env
+      ANALIZ_PERIYOT_S: ${ANALIZ_PERIYOT_S}
+      ALARM_PERIYOT_S: ${ALARM_PERIYOT_S:-2}
+      SMTP_HOST: ${SMTP_HOST-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_KULLANICI: ${SMTP_KULLANICI:-}
+      SMTP_PAROLA: ${SMTP_PAROLA:-}
+      SMTP_GONDEREN: ${SMTP_GONDEREN:-alarm@fabrika.local}
+      ALARM_EPOSTA_ROLLERI: ${ALARM_EPOSTA_ROLLERI:-makine_muhendisi,sistem_yoneticisi}
+      ALARM_EPOSTA_EK_ALICILAR: ${ALARM_EPOSTA_EK_ALICILAR:-}
+      UYGULAMA_ADRESI: ${UYGULAMA_ADRESI:-http://localhost:8080}
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  api:
+    build: { context: ., dockerfile: services/api/Dockerfile }
+    container_name: fabrika-api
+    environment:
+      <<: *python-env
+      MQTT_USER: api
+      MQTT_PASS: ${MQTT_API_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+      ILK_YONETICI_EMAIL: ${ILK_YONETICI_EMAIL}
+      ILK_YONETICI_PAROLA: ${ILK_YONETICI_PAROLA}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    depends_on:
+      mosquitto: { condition: service_started }
+      db: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build: { context: ./frontend }
+    container_name: fabrika-frontend
+    depends_on: [api]
+    ports:
+      - "127.0.0.1:8080:80"
+    restart: unless-stopped
+
+  # Geliştirme için e-posta yakalayıcı: gönderilen alarm e-postaları http://localhost:8025 adresinde görünür.
+  # Gerçek SMTP sunucusu kullanırken .env dosyasında SMTP_* değerlerini ayarlayın; bu servis gerekmez.
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: fabrika-mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+
+volumes:
+  mosquitto-data:
+  db-data:

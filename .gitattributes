@@ -1,0 +1,6 @@
+# Docker imajları bu klasörden derlenir: tüm metin dosyaları Windows'ta da LF kalır
+* text=auto eol=lf
+*.sh text eol=lf
+mosquitto/acl text eol=lf
+mosquitto/*.conf text eol=lf
+*.sql text eol=lf

@@ -1,0 +1,20 @@
+# Konu bazlı yetkiler: her servis yalnızca ihtiyaç duyduğu konulara erişir.
+
+# Simülatör: ölçüm yayınlar, senaryo komutlarını dinler
+user simulator
+topic write fabrika/#
+topic read kontrol/#
+
+# Veri alma servisi: ham ölçümleri okur, doğrulanmış ölçümleri yeniden yayınlar
+user ingestion
+topic read fabrika/#
+topic write dogrulanmis/#
+
+# API: doğrulanmış (canlı) veriyi okur, senaryo komutu gönderir ve kalıcı katalog mesajı
+user api
+topic read dogrulanmis/#
+topic write kontrol/#
+
+# Yönetici (scripts/senaryo.py ve hata ayıklama)
+user admin
+topic readwrite #
