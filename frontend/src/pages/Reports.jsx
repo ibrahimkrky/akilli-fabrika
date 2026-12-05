@@ -44,6 +44,14 @@ function fmt(value, col) {
 }
 const NUMERIC = ['sayi', 'tl', 'yuzde', 'sure']
 
+/** Gece yarısında biten aralık o günün 24:00'ü olarak yazılır (ertesi günün 00:00'ı yerine). */
+function periodText(from, to) {
+  const end = new Date(to)
+  const endText = end.getHours() === 0 && end.getMinutes() === 0
+    ? `${fmt(new Date(end - 60000), { kind: 'tarih' })} 24:00` : fmt(to, { kind: 'zaman' })
+  return `${fmt(from, { kind: 'zaman' })} – ${endText}`
+}
+
 function ReportTable({ table, limit }) {
   const rows = limit ? table.rows.slice(0, limit) : table.rows
   return (
@@ -158,7 +166,8 @@ export default function Reports() {
       <Card>
         <div className="report-types">
           {(catalog || []).map((k) => (
-            <button key={k.id} className={`report-type ${k.id === kind ? 'active' : ''}`} onClick={() => setKind(k.id)}>
+            <button key={k.id} className={`report-type ${k.id === kind ? 'active' : ''}`} onClick={() => setKind(k.id)}
+                    aria-pressed={k.id === kind} aria-label={`${k.title}: ${k.description}`}>
               <b>{k.title.replace(' raporu', '')}</b>
               <span>{k.description}</span>
             </button>
@@ -223,13 +232,14 @@ export default function Reports() {
 
       {report && (
         <>
-          <h2 className="section-title">
-            {report.title} <span className="muted small">
-              {fmt(report.from, { kind: 'zaman' })} – {fmt(report.to, { kind: 'zaman' })}
-              {report.resolution && ` · ${report.resolution}`}
+          <div className="report-head">
+            <h2>{report.title}</h2>
+            <span className="muted small">
+              {periodText(report.from, report.to)}
+              {report.resolution && ` · Çözünürlük: ${report.resolution}`}
               {report.filters.map((f) => ` · ${f.label}: ${f.value}`)}
             </span>
-          </h2>
+          </div>
           <div className="kpis">
             {report.kpis.map((k) => <Kpi key={k.label} label={k.label} value={k.value} />)}
           </div>
@@ -243,7 +253,7 @@ export default function Reports() {
                     <XAxis dataKey="l" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} width={60} tickFormatter={(v) => num(v, 0)} />
                     <Tooltip formatter={(v) => [`${num(v, 1)} ${report.chart.unit}`, '']} separator="" />
-                    <Bar dataKey="v" fill="var(--accent)" isAnimationActive={false} />
+                    <Bar dataKey="v" fill="var(--accent)" maxBarSize={56} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

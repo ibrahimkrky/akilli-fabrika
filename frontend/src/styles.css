@@ -207,4 +207,5 @@ input:disabled, select:disabled { background: var(--grid); color: var(--muted); 
 .report-form input, .report-form select { min-width: 150px; }
 .report-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
 .table-scroll { overflow-x: auto; }
+.report-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 8px 0 2px; }
 .table.compact th, .table.compact td { padding: 5px 8px; font-size: 12.5px; white-space: nowrap; }

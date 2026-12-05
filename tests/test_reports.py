@@ -34,6 +34,9 @@ def test_turkce_sayi_bicimi():
     assert display(0.8534, c, TZ) == "%85,3"
     assert display(3086.42, Column("x", "x", "tl"), TZ) == "3.086,42 TL"
     assert display(5400, Column("x", "x", "sure"), TZ) == "1 sa 30 dk"
+    assert display(205, Column("x", "x", "sure"), TZ) == "3 dk 25 sn"      # arayüzle aynı
+    from api.report_render import _period_text
+    assert _period_text(sample_report()) == "05.12.2026 00:00 – 05.12.2026 24:00"
     assert display(T0, Column("x", "x", "zaman"), TZ) == "05.12.2026 00:00"     # yerel saat
     assert display(T0, Column("x", "x", "tarih"), TZ) == "05.12.2026"
     assert display(None, c, TZ) == "–"

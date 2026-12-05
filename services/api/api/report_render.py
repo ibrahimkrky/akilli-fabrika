@@ -11,7 +11,7 @@ from __future__ import annotations
 import csv
 import io
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -79,7 +79,8 @@ def duration_text(seconds: float) -> str:
     if s < 60:
         return f"{s} sn"
     if s < 3600:
-        return f"{s // 60} dk"
+        # 10 dakikanın altında saniye de yazılır (arayüzle aynı)
+        return f"{s // 60} dk {s % 60} sn" if s < 600 and s % 60 else f"{s // 60} dk"
     return f"{s // 3600} sa {(s % 3600) // 60:02d} dk"
 
 
@@ -193,6 +194,8 @@ def _register_fonts() -> tuple[str, str]:
 
 def _period_text(report: Report) -> str:
     s, e = report.start.astimezone(report.tz), report.end.astimezone(report.tz)
+    if e.time() == time(0):        # gece yarısında biten aralık: o günün 24:00'ü
+        return f"{s:%d.%m.%Y %H:%M} – {(e - timedelta(minutes=1)):%d.%m.%Y} 24:00"
     return f"{s:%d.%m.%Y %H:%M} – {e:%d.%m.%Y %H:%M}"
 
 
