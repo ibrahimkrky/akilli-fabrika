@@ -41,7 +41,7 @@ export function mergeLive(machine, live) {
   }
 }
 
-export function MachineCard({ m }) {
+export function MachineCard({ m, anomaly }) {
   const status = m.is_production ? m.status : (m.active_power > 0 ? 'calisiyor' : 'kapali')
   const load = m.active_power != null ? m.active_power / m.nominal_kw : null
   const alarm = useAlarms().byMachine[m.id]
@@ -57,6 +57,11 @@ export function MachineCard({ m }) {
       {alarm && (
         <div className="machine-alarm" style={{ '--c': SEVERITY[alarm].color }}>
           ⚠ {SEVERITY[alarm].label} alarm
+        </div>
+      )}
+      {anomaly?.flagged && (
+        <div className="machine-anomaly" title={`Son dakikanın gücü, bu makinenin aynı durumdaki son 2 saatinden belirgin biçimde farklı (skor ${num(anomaly.score, 1)})`}>
+          ◆ Olağan dışı güç
         </div>
       )}
       <div className="machine-power">

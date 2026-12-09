@@ -14,6 +14,8 @@ export default function Overview() {
   const { data: machines, error } = useApi('/api/v1/machines', 10000)
   const { data: history } = useApi('/api/v1/power/plant?minutes=10')
   const { data: ambient } = useApi('/api/v1/ambient/latest', 30000)
+  const { data: anomaly } = useApi('/api/v1/anomaly', 30000)
+  const anomalyBy = Object.fromEntries((anomaly?.machines || []).map((x) => [x.machine_id, x]))
 
   // Geçmiş (5 sn) + canlı (1 sn) tesis gücü
   const series = useMemo(() => {
@@ -96,7 +98,7 @@ export default function Overview() {
                   </span>
                 )}>
             <div className="machines">
-              {line.items.map((m) => <MachineCard key={m.id} m={m} />)}
+              {line.items.map((m) => <MachineCard key={m.id} m={m} anomaly={anomalyBy[m.id]} />)}
             </div>
           </Card>
         )

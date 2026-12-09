@@ -243,3 +243,8 @@ input:disabled, select:disabled { background: var(--grid); color: var(--muted); 
 .scenario-actions label { display: flex; flex-direction: column; gap: 2px; color: var(--muted); }
 .scenario-actions input { width: 72px; }
 .form-ok { background: #e3f4ea; color: #1f6e40; border-radius: 6px; padding: 8px 10px; font-size: 13px; margin-bottom: 8px; }
+
+/* Anomali skoru (FR-13) */
+.machine-anomaly { font-size: 12px; font-weight: 600; color: var(--maint); margin: 2px 0 4px; }
+.anomaly-pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--grid); color: var(--muted); }
+.anomaly-pill.on { background: color-mix(in srgb, var(--maint) 18%, transparent); color: var(--maint); font-weight: 600; }

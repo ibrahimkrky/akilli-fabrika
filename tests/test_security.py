@@ -75,3 +75,25 @@ def test_alarm_yetkileri():
     assert sec.allowed("operator", "alarm_onayla") and not sec.allowed("operator", "alarm_kurali")
     assert sec.allowed("makine_muhendisi", "alarm_kurali")
     assert not sec.allowed("isletme_yoneticisi", "alarm_onayla")
+
+
+def test_giris_siniri_bos_kayitlari_siler():
+    # Farklı adreslerden gelen tek tük hatalar pencere dolunca bellekten silinir
+    lim = sec.LoginLimiter(max_failures=3, window_s=60)
+    for i in range(100):
+        lim.fail(f"10.0.0.{i}", now=0)
+    assert len(lim) == 100
+    for i in range(100):
+        assert not lim.blocked(f"10.0.0.{i}", now=120)
+    assert len(lim) == 0
+    lim.fail("10.0.0.1", now=130)
+    assert len(lim) == 1 and not lim.blocked("10.0.0.1", now=130)
+
+
+def test_belirtecte_iptal_icin_jti_ve_iat_var():
+    import time
+    now = int(time.time())
+    claims = sec.decode_token(sec.create_token({"id": 7, "email": "a@b.c", "role_id": "operator"}, now=now))
+    assert claims["iat"] == now and len(claims["jti"]) == 16
+    other = sec.decode_token(sec.create_token({"id": 7, "email": "a@b.c", "role_id": "operator"}, now=now))
+    assert other["jti"] != claims["jti"]                  # çıkışta yalnızca o oturum iptal edilir

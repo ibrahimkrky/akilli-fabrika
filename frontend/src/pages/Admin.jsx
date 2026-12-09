@@ -34,12 +34,13 @@ export default function Admin() {
     <div className="page">
       <div className="page-head"><h1>Yönetim</h1></div>
       <nav className="subnav">
-        {tabs.map((t) => <NavLink key={t.to} to={t.to}>{t.label}</NavLink>)}
+        {/* Mutlak adres: react-router 7'de yıldızlı rota (/yonetim/*) içindeki göreli bağlantı, o anki sekmeye eklenirdi */}
+        {tabs.map((t) => <NavLink key={t.to} to={`/yonetim/${t.to}`}>{t.label}</NavLink>)}
       </nav>
       <Card>
         <Routes>
           {tabs.map((t) => <Route key={t.to} path={t.to} element={t.el} />)}
-          <Route path="*" element={<Navigate to={tabs[0].to} replace />} />
+          <Route path="*" element={<Navigate to={`/yonetim/${tabs[0].to}`} replace />} />
         </Routes>
       </Card>
     </div>

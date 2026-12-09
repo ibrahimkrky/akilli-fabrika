@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useApi } from '../api.js'
 import { useLive } from '../live.js'
 import { STATUS, clock, dateTime, duration, hm, num, pct } from '../format.js'
@@ -39,6 +39,47 @@ function StatusTimeline({ points, from, to }) {
   )
 }
 
+const STATE_LABEL = { calisiyor: 'çalışırken', beklemede: 'beklemedeyken' }
+
+function AnomalyCard({ data }) {
+  const pts = (data?.points || []).map((p) => ({ ...p, t: Date.parse(p.time) }))
+  const last = pts[pts.length - 1]
+  const th = data?.threshold ?? 3.5
+  const flaggedCount = pts.filter((p) => p.flagged).length
+  const top = Math.max(th + 1, ...pts.map((p) => Math.abs(p.score ?? 0)))
+  return (
+    <Card title="Anomali skoru" right={
+      last?.score != null
+        ? <span className={last.flagged ? 'anomaly-pill on' : 'anomaly-pill'}>{last.flagged ? 'Olağan dışı' : 'Olağan'} · skor {num(last.score, 1)}</span>
+        : <span className="muted">{last?.reason || 'henüz hesaplanmadı'}</span>
+    }>
+      <p className="muted small">
+        Son dakikanın ortalama gücü, makinenin aynı durumdaki (çalışıyor / beklemede) son 2 saatiyle karşılaştırılır.
+        ±1: son 2 saatteki dakikaların %80'inin kaldığı aralığın sınırı. Skor ±{num(th, 1)} dışına çıkınca olağan dışı işaretlenir.
+        Alarm üretmez; kural tabanlı alarmları tamamlayan deneysel bir göstergedir (FR-13).
+        {last?.median_kw != null && <> Son değer: {num(last.power_kw, 1)} kW; {STATE_LABEL[last.state] || ''} olağan düzey {num(last.median_kw, 1)} kW.</>}
+      </p>
+      {pts.length > 0 ? (
+        <div className="chart">
+          <ResponsiveContainer width="100%" height={160}>
+            <LineChart data={pts} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke="var(--grid)" vertical={false} />
+              <XAxis dataKey="t" type="number" domain={['dataMin', 'dataMax']} tickFormatter={hm} tick={{ fontSize: 11 }} minTickGap={60} />
+              <YAxis tick={{ fontSize: 11 }} width={60} domain={[-top, top]} tickFormatter={(v) => num(v, 0)} />
+              <ReferenceArea y1={th} y2={top} fill="var(--bad)" fillOpacity={0.08} />
+              <ReferenceArea y1={-top} y2={-th} fill="var(--bad)" fillOpacity={0.08} />
+              <ReferenceLine y={0} stroke="var(--muted)" />
+              <Tooltip labelFormatter={clock} formatter={(v) => [v == null ? '-' : num(v, 2), 'Skor']} />
+              <Line type="stepAfter" dataKey="score" stroke="var(--accent)" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      ) : <p className="empty">Bu aralıkta skor yok.</p>}
+      {pts.length > 0 && <div className="muted small">Bu aralıkta {flaggedCount} olağan dışı dakika · dakikalık</div>}
+    </Card>
+  )
+}
+
 export default function MachineDetail() {
   const { id } = useParams()
   const live = useLive()
@@ -56,6 +97,7 @@ export default function MachineDetail() {
   const ar01 = rules['AR-01']
   const { data: alarms } = useApi(`/api/v1/alarms?durum=tumu&machine_id=${id}&limit=15&v=${version}`)
   const { data: tel } = useApi(`/api/v1/machines/${id}/telemetry?from=${from}`)
+  const { data: anomaly } = useApi(`/api/v1/machines/${id}/anomaly?from=${new Date(tick - Math.max(range.ms, 3600e3)).toISOString()}`)
   const { data: prod } = useApi(machine?.is_production ? `/api/v1/machines/${id}/production?from=${hourAgo}` : null)
 
   const m = machine ? mergeLive(machine, live) : null
@@ -116,6 +158,8 @@ export default function MachineDetail() {
         </div>
         <div className="muted small">Çözünürlük: {range.key === '15m' ? 'ham (1 sn) + canlı' : tel?.resolution}</div>
       </Card>
+
+      <AnomalyCard data={anomaly} />
 
       {m.is_production && (
         <div className="grid2">

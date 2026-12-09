@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import psycopg
 from psycopg.rows import dict_row
@@ -20,6 +20,7 @@ from fabrika_common.shifts import (ShiftCalendar, ShiftWindow, calendar_from_row
                                    parse_shifts, shift_at)
 
 from .alarm_service import AlarmService
+from fabrika_common.anomaly import BASELINE_MIN, TRANSITION, Minute, Score, score_machine
 from fabrika_common.kpi import Kpi, MachineRow, ProdAgg, build_kpis
 
 log = setup_logging("analysis")
@@ -102,6 +103,50 @@ def compute_once(conn: psycopg.Connection, shifts, tz, write_history: bool) -> l
     return kpis
 
 
+ANOMALY_MINUTES = """
+WITH p AS (
+    SELECT bucket, machine_id, avg_power, samples FROM telemetry_1m
+    WHERE bucket >= %(start)s AND bucket <= %(latest)s
+), s AS (
+    SELECT time_bucket(INTERVAL '1 minute', time) AS bucket, machine_id,
+           CASE WHEN count(DISTINCT status) = 1 THEN min(status) ELSE %(transition)s END AS state
+    FROM telemetry WHERE msg_type = 'uretim' AND time >= %(start)s AND time < %(end)s
+    GROUP BY 1, 2
+)
+SELECT p.machine_id, p.bucket, p.avg_power, p.samples, s.state
+FROM p JOIN machines m ON m.id = p.machine_id AND m.is_active
+LEFT JOIN s ON s.bucket = p.bucket AND s.machine_id = p.machine_id
+WHERE p.avg_power IS NOT NULL
+"""
+ANOMALY_INSERT = """
+INSERT INTO anomaly_scores (time, machine_id, state, power_kw, median_kw, scale_kw, n_baseline, score, flagged, reason)
+VALUES (%(bucket)s, %(machine_id)s, %(state)s, %(power_kw)s, %(median_kw)s, %(scale_kw)s, %(n_baseline)s,
+        %(score)s, %(flagged)s, %(reason)s)
+ON CONFLICT (machine_id, time) DO NOTHING
+"""
+
+
+def compute_anomalies(conn: psycopg.Connection, now: datetime) -> list[Score]:
+    """Son tamamlanmış dakikayı skorlar (FR-13). Dakikada bir çağrılır."""
+    latest = now.replace(second=0, microsecond=0) - timedelta(minutes=1)
+    params = {"start": latest - timedelta(minutes=BASELINE_MIN), "latest": latest,
+              "end": latest + timedelta(minutes=1), "transition": TRANSITION}
+    with conn.cursor() as cur:
+        cur.execute(ANOMALY_MINUTES, params)
+        per_machine: dict[str, list[Minute]] = {}
+        for machine_id, bucket, power, samples, state in cur.fetchall():
+            per_machine.setdefault(machine_id, []).append(Minute(bucket, float(power), int(samples), state))
+    scores = [score_machine(mid, minutes, latest) for mid, minutes in sorted(per_machine.items())]
+    with conn.cursor() as cur:
+        cur.executemany(ANOMALY_INSERT, [s.__dict__ for s in scores])
+    conn.commit()
+    for s in scores:
+        if s.flagged:
+            log.info("Anomali: %s %s güç %.1f kW (taban medyanı %.1f kW, skor %.1f)",
+                     s.machine_id, s.state or "-", s.power_kw, s.median_kw, s.score)
+    return scores
+
+
 def main() -> None:
     period = env_float("ANALIZ_PERIYOT_S", 5)
     tz = factory_tz()
@@ -121,6 +166,10 @@ def main() -> None:
             kpis = compute_once(conn, shifts, tz, write_history)
             if write_history:
                 last_history = started
+                try:
+                    compute_anomalies(conn, datetime.now(timezone.utc))
+                except psycopg.errors.UndefinedTable:   # göç 0005 henüz uygulanmadı (API açılışta uygular)
+                    conn.rollback()
                 plant = next(k for k in kpis if k.scope == "tesis")
                 o = plant.oee
                 log.info("Tesis: OEE=%s enerji=%.1f kWh çıktı=%s adet (%.0f ms)",

@@ -7,7 +7,7 @@ Bu depo, raporda tasarlanan sistemin uygulamasıdır. Proje iki parçada gelişt
 | Parça | Kapsam | Durum |
 |---|---|---|
 | **1 (Sprint 1–3)** | Docker iskeleti, mesaj sözleşmesi, veritabanı şeması, simülatör, MQTT, veri alma servisi, analiz servisi (OEE, kWh/adet), REST API + WebSocket, arayüz (genel bakış, makine detayı, enerji, OEE) | ✅ Tamamlandı |
-| **2 (Sprint 4–6)** | ✅ Giriş (JWT) ve roller, Yönetim sayfası: makine/hat/kullanıcı CRUD'u ve değişiklik kaydı, dinamik makine kataloğu<br>✅ Alarm motoru (AR-01…05, histerezis, onay), kritik alarm e-postası, Alarmlar sayfası, kural eşiklerinin arayüzden yönetimi<br>✅ Tarife ve maliyet (fiyat sürümleri, dilim bazında maliyet, Enerji ve maliyet sayfası)<br>✅ Raporlar: enerji-maliyet, güç ölçümleri, üretim-OEE, alarm; ekranda önizleme, CSV ve PDF<br>✅ Vardiya takvimi: haftanın günlerine göre plan, plan sürümleri, çalışılmayan günler<br>✅ Arayüzden senaryo başlatma (Yönetim → Senaryolar), süren senaryoların izlenmesi<br>✅ Yük ve gecikme testi (H1, H2): 1000 ölçüm noktasına kadar, yalıtılmış test ortamında<br>✅ Kullanılabilirlik denemesi (H5) protokolü, sonuç şablonu ve hesap betiği — **katılımcılarla oturumlar yapılmalı**<br>✅ Bulut dağıtımı: üretim compose dosyası (HTTPS, Caddy), kurulum ve yedek betikleri | ✅ Tamamlandı (H5 oturumları bekliyor) |
+| **2 (Sprint 4–6)** | ✅ Giriş (JWT) ve roller, Yönetim sayfası: makine/hat/kullanıcı CRUD'u ve değişiklik kaydı, dinamik makine kataloğu<br>✅ Alarm motoru (AR-01…05, histerezis, onay), kritik alarm e-postası, Alarmlar sayfası, kural eşiklerinin arayüzden yönetimi<br>✅ Tarife ve maliyet (fiyat sürümleri, dilim bazında maliyet, Enerji ve maliyet sayfası)<br>✅ Raporlar: enerji-maliyet, güç ölçümleri, üretim-OEE, alarm; ekranda önizleme, CSV ve PDF<br>✅ Vardiya takvimi: haftanın günlerine göre plan, plan sürümleri, çalışılmayan günler<br>✅ Arayüzden senaryo başlatma (Yönetim → Senaryolar), süren senaryoların izlenmesi<br>✅ Yük ve gecikme testi (H1, H2): 1000 ölçüm noktasına kadar, yalıtılmış test ortamında<br>✅ Kullanılabilirlik denemesi (H5) protokolü, sonuç şablonu ve hesap betiği — **katılımcılarla oturumlar yapılmalı**<br>✅ Bulut dağıtımı: üretim compose dosyası (HTTPS, Caddy), kurulum ve yedek betikleri (yerelde denendi; gerçek bulut sunucusunda denenmedi)<br>✅ Anomali skoru (FR-13, opsiyonel) ve ML kararı<br>✅ Sürekli entegrasyon: her değişiklikte testler, arayüz derlemesi ve uçtan uca duman testi (GitHub Actions)<br>✅ Güvenlik gözden geçirmesi ([docs/guvenlik_incelemesi.md](docs/guvenlik_incelemesi.md))<br>✅ Kullanım kılavuzu ([docs/kullanim_kilavuzu.md](docs/kullanim_kilavuzu.md)) | ✅ Tamamlandı (H5 oturumları bekliyor) |
 
 ## Hızlı başlangıç
 
@@ -22,6 +22,7 @@ docker compose up -d --build  # tek komutla kurulum (NFR-05)
 - API belgeleri (Swagger): http://localhost:8000/docs
 - Veritabanı: `localhost:5432` (bilgiler `.env` dosyasında)
 - Gönderilen alarm e-postaları (geliştirme, Mailpit): http://localhost:8025
+- Ekranların rollere göre kullanımı: [docs/kullanim_kilavuzu.md](docs/kullanim_kilavuzu.md)
 
 İlk açılışta `.env` dosyasındaki `ILK_YONETICI_EMAIL` / `ILK_YONETICI_PAROLA` ile bir sistem yöneticisi oluşturulur (yalnızca hiç yönetici yoksa). Giriş yaptıktan sonra parolayı sol alttaki **Parola** bağlantısından değiştirin. `JWT_SECRET` en az 32 karakter olmalıdır; örnek dosyadaki değerle API başlamaz. Üretim için:
 
@@ -58,7 +59,14 @@ pip install pytest tzdata -r services/api/requirements.txt
 python -m pytest tests
 ```
 
-125 birim testi şunları kapsar:
+Testler her `push` ve çekme isteğinde GitHub Actions'ta kendiliğinden çalışır (`.github/workflows/test.yml`, Rapor §3.8.5). İş akışı üç adımdan oluşur:
+- Birim testleri.
+- Arayüz derlemesi.
+- Uçtan uca duman testi: sistem tek komutla kurulur, simülatörden veritabanına veri aktığı denetlenir. Rastgele parolalarla, gerçek `.env` olmadan çalışır.
+
+Depo henüz GitHub'a gönderilmediği için iş akışı GitHub'da çalıştırılmadı. Birim testi adımı, iş akışındaki komutlarla temiz bir `python:3.12-slim` konteynerinde denendi ve geçti; YAML sözdizimi de denetlendi.
+
+141 birim testi şunları kapsar:
 - OEE hesabı, Rapor Tablo 3.9 örneğinin elle hesapla tutması (H3)
 - Hat düzeyinde OEE toplaması
 - Mesaj sözleşmesi doğrulaması
@@ -70,6 +78,8 @@ python -m pytest tests
 - Tarife: rapordaki dilimlerin sınır saatleri, 24 saati kapsamayan / çakışan dilimlerin reddi, Denklem 3.8 örneği ve fiyatı tanımlanmamış enerjinin maliyete katılmaması
 - Raporlar: Türkçe sayı ve süre biçimi, Excel (`;`, ondalık virgül, BOM) ve standart CSV, CSV formül enjeksiyonuna karşı koruma, PDF üretimi (çok sayfalı dahil), vardiya pencereleri, çözünürlüğe göre aralık sınırları, rapor yetkisi
 - Senaryolar: API kataloğunun simülatörün varsayılan süreleriyle aynı olması, girdi doğrulaması, yetki. H5 sonuç hesabı (eşikler, eksik katılımcı, CSV biçimleri)
+- Anomali skoru: olağan değerde düşük skor, aşırı yük ve düşük gücün işaretlenmesi, tabanın yalnızca aynı durumdaki dakikalardan oluşması, durum değişen dakikanın dışarıda kalması, uç değerlere ve tekrarlayan sapmaya dayanıklılık, geniş yayılımlı güçte aşırı yük
+- Oturum güvenliği: belirteçte iptal için tekil kimlik, deneme sınırının boş kayıtları silmesi
 - Alarm kuralları: her kuralın süresi, kısa düşüşte sayacın sıfırlanması, histerezis bandı, AR-03'ün yalnızca çalışırken değerlendirilmesi, veri kaybı süresinin koşula sayılmaması, kural/makine pasifleştirme, yeniden başlatmada eski örneklerin açık alarmı kapatmaması; API'de geçersiz eşiklerin reddi; e-posta içeriği
 
 ## Mimari
@@ -209,8 +219,10 @@ Tüm uçlar (`/api/v1/health` dışında) oturum ister. Swagger'da önce `/api/v
 | GET | `/api/v1/ambient/latest` | Ortam ölçümleri (FR-14) |
 | GET | `/api/v1/rejected` | Reddedilen mesajlar (FR-03) |
 | GET | `/api/v1/shift` | Güncel vardiya |
+| GET | `/api/v1/anomaly` | Her makinenin son anomali skoru (FR-13) |
+| GET | `/api/v1/machines/{id}/anomaly?from&to` | Dakikalık anomali skoru geçmişi, taban medyanı ve işaret |
 | WS | `/ws/live` | Doğrulanmış ölçümlerin canlı akışı (FR-05). Oturumsuz bağlantı 4401 koduyla kapatılır |
-| POST | `/api/v1/auth/login`, `/logout`, `/password` · GET `/me` | Giriş, çıkış, parola değiştirme, oturumdaki kullanıcı |
+| POST | `/api/v1/auth/login`, `/logout`, `/password` · GET `/me` | Giriş, çıkış (belirteç iptal edilir), parola değiştirme (diğer oturumlar kapanır), oturumdaki kullanıcı |
 | GET/POST | `/api/v1/admin/machines` | Makine listesi (pasifler dahil) / yeni makine |
 | PUT/DELETE | `/api/v1/admin/machines/{id}` · POST `…/activate` | Güncelle / pasifleştir / yeniden etkinleştir |
 | GET/POST/PUT/DELETE | `/api/v1/admin/lines…` | Hatlar (aynı kalıp) |
@@ -231,6 +243,47 @@ Tüm uçlar (`/api/v1/health` dışında) oturum ister. Swagger'da önce `/api/v
 | POST | `/api/v1/scenarios` | Senaryo başlat (`senaryo`, `makine`, `sure_s`). Makine mühendisi ve sistem yöneticisi |
 | GET | `/api/v1/reports` | Rapor türleri, çözünürlükler ve en uzun aralıklar |
 | GET | `/api/v1/reports/{enerji\|olcum\|oee\|alarm}?from&to&cozunurluk&makine&bicim=json\|csv\|pdf&csv_bicimi=excel\|standart` | Rapor (FR-11): JSON önizleme, CSV veya PDF dosyası. İşletme yöneticisi, mühendis ve sistem yöneticisi |
+
+## Anomali skoru (FR-13)
+
+Rapor anomali tespitini opsiyonel kapsamda (Could) tutar ve yol haritası Sprint 4 için bir "ML kararı" öngörür. **Karar: makine öğrenmesi modeli yerine istatistiksel bir sapma skoru** (gerekçe: sapma 28).
+
+**Yöntem** (`common/fabrika_common/anomaly.py`; analiz servisi dakikada bir hesaplar ve `anomaly_scores` tablosuna yazar):
+1. Her makinenin son tamamlanmış dakikadaki ortalama gücü (x) alınır.
+2. Bu değer, makinenin **aynı durumdaki** (çalışıyor ya da beklemede) son 2 saatteki dakikalarıyla karşılaştırılır. Son 5 dakika tabana katılmaz, sürmekte olan bir sapma tabanı kirletmesin diye.
+3. Skor: x medyanın üstündeyse `(x − medyan) / (P90 − medyan)`, altındaysa `(x − medyan) / (medyan − P10)`. ±1, son 2 saatteki dakikaların %80'inin kaldığı aralığın sınırıdır. |skor| > 2 olan dakika **olağan dışı** işaretlenir.
+4. Şu dakikalar skorlanmaz ve tabana da girmez:
+   - Arıza, bakım ya da kapalı dakikalar.
+   - Durumun dakika içinde değiştiği dakikalar (ortalama iki durumu karıştırır).
+   - 30'dan az ölçüm içeren dakikalar.
+   - Aynı durumda 20 dakikadan az geçmişi olan makinenin dakikaları.
+
+Skor alarm üretmez. Makine detayında grafikle, genel bakışta makine kartındaki **◆ Olağan dışı güç** işaretiyle gösterilir.
+
+**Değerlendirme** (`python scripts/anomali_degerlendirme.py [--aralik 60]`):
+
+Betik, simülatörün kendi modeliyle makine başına 24 saatlik dakikalık veri üretir. Düzenli aralıklarla 4 dakikalık bölümler ekler:
+- Üretim makinelerinde aşırı yük (simülatörün aşırı yük senaryosu, P ≈ 1,21·P_nom).
+- Bütün makinelerde "düşük güçte çalışma" (çalışırken gücün %55'e düşmesi, ör. kayış kayması ya da körelmiş takım).
+
+Ardından analiz servisinin kullandığı fonksiyonu her dakika için çalıştırır.
+
+| Yöntem | Bölüm aralığı | Yanlış işaret (olağan dakika) | Aşırı yük dakikası yakalama | Düşük güç dakikası yakalama | Bölüm yakalama |
+|---|---|---:|---:|---:|---:|
+| **Yüzdelik sapma (P10/P90, eşik 2)** | 150 dk | %0,0 (0 / 11 298) | %100 | %81,1 | 69 / 77 |
+| **Yüzdelik sapma (P10/P90, eşik 2)** | 60 dk (2 saatlik tabanda iki bölüm) | %0,0 (0 / 10 698) | %100 | %79,8 | 187 / 210 |
+| Değiştirilmiş z-skoru (medyan/MAD, eşik 3,5) | 150 dk | %0,9 | %34,2 | %35,6 | 33 / 77 |
+| Değiştirilmiş z-skoru | 60 dk | %0,5 | %23,8 | %35,4 | 78 / 210 |
+
+Değerlendirmeden çıkan sonuçlar:
+- **Yöntem seçimi:** İlk sürüm, ders kitaplarındaki değiştirilmiş z-skoruydu (Iglewicz ve Hoaglin). Ancak makinelerin çalışırken çektiği güç dar bir çan eğrisi değildir; yük oranı nominalin %50–100'ü arasında sürekli gezinir. Bu yüzden canlı sistemde PRS-01'in %121'lik aşırı yükü bile z = 2,7'de kaldı ve işaretlenmedi.
+- **P90'ın seçilmesi:** P97,5 de denendi. Bölümler seyrekken aynı sonucu verdi, ama son 2 saatte iki bölüm olduğunda aşırı yük yakalama %73'e düştü. P90 ise sapmalar tabanın %10'una kadar tekrarlansa da sınırı yükseltmez.
+- **Durum geçişleri:** İlk canlı denemede PKT-01, çalışıyor → beklemede geçişinin yaşandığı dakikada yanlışlıkla işaretlendi. Bu dakikanın ortalaması iki durumu karıştırıyordu. Geçiş dakikaları dışarıda bırakılınca yanlış işaretlerin tamamı ortadan kalktı.
+
+**Sınırlamalar:**
+- **Dolu/boş çalışan makineler:** Kompresör (KMP-01) gibi makinelerde dakikalık ortalama zaten boşta ile tam yük arasında gezinir. Bu yüzden düşük güç sapmaları onun normal aralığında kalır ve yakalanmaz (0/8). Bu tür makineler için yükleme oranı (görev çevrimi) gibi ayrı bir gösterge gerekir.
+- **Uzun süren sapmalar:** Taban 2 saatlik kayan bir penceredir. Bir sapma uzun sürerse ya da 2 saat içinde toplam ~12 dakikadan fazla tekrarlarsa yeni olağan düzey sayılır. Kalıcı bir sorun kural tabanlı alarmlarla (AR-01, AR-03) ya da raporlardaki eğilimle izlenmelidir.
+- **Veri kaynağı:** Değerlendirme simülatör verisiyle yapıldı. Gerçek makinelerde eşik, sahadaki yanlış işaret oranına göre yeniden ayarlanmalıdır (`THRESHOLD`, `QUANTILE`).
 
 ## Yük ve gecikme testi (H1, H2)
 
@@ -344,6 +397,7 @@ Final raporunda "tasarım güncellemeleri" başlığıyla anlatılmalıdır.
 | 25 | Veri alma servisi her mesajı yazar (§3.4.2) | Mesajlar 20 ms içinde gelenlerden oluşan gruplar hâlinde (en fazla 500) tek veritabanı işleminde yazılır; PUBACK grup yazımından sonra gönderilir. Mosquitto `max_inflight_messages` 100 → 1000 | İlk yük testinde mesaj başına ayrı işlem saniyede ~350 mesajda tıkandı: 500 noktada gecikme 73 sn'ye çıktı, verinin %60'ı ölçüm penceresinde yazılamadı. Teslim garantisi (NFR-03, NFR-04) aynı kalır. |
 | 26 | H5 için başarı eşiği belirtilmemiş | En az 5 katılımcı; her görevde ve genelde yardımsız tamamlanma ≥ %80 | Ölçülebilir bir karar için eşik gerekir; %80 görev tabanlı kullanılabilirlik denemelerinde yaygın bir hedeftir. |
 | 27 | Bulut ortamı belirtilmemiş | Sağlayıcıdan bağımsız tek sanal makine, aynı Compose dosyaları + `docker-compose.prod.yml` (Caddy ile HTTPS) | Yerel ve bulut kurulumu aynı kalır (Rapor §3.9); yönetilen hizmetlere bağımlılık yok. |
+| 28 | FR-13 için makine öğrenmesi tabanlı anomali skoru (Could); Sprint 4'te "ML kararı" | Makine öğrenmesi modeli yerine istatistiksel, açıklanabilir bir sapma skoru: güç, makinenin aynı durumdaki son 2 saatiyle yüzdeliklere göre karşılaştırılır; skor alarm üretmez | Gerekçeler: (1) Simülatör verisinde etiketli arıza örneği yok; bir model ne eğitilebilir ne de başarısı ölçülebilir. (2) Kayan taban, her makinenin kendi düzeyine eğitim gerektirmeden uyum sağlar; yeni eklenen makine yaklaşık 25 dakika sonra skorlanır. (3) Operatör skorun nedenini görebilir ("çalışırken olağan düzey 25 kW, şu an 36 kW"). (4) Hesap dakikada bir, tek sorguyla yapılır; ek servis ya da bağımlılık gerekmez. Makine öğrenmesi (enerji tahmini, kestirimci bakım) rapordaki gelecek çalışmalar arasında kalır; gerçek arıza kayıtları biriktiğinde bu skor bir modelin girdisi olabilir. Yöntem seçimi ve değerlendirme: [Anomali skoru](#anomali-skoru-fr-13). |
 
 ## Parça 1 doğrulama sonuçları (geliştirme ortamı)
 
@@ -367,4 +421,11 @@ Bunlar ilk ölçümlerdir. Resmî yük ve gecikme testi (H1, H2) için bkz. [Yü
 - **Toplu yazımda teslim garantisi (NFR-03, NFR-04):** Veri alma servisi 25 sn durduruldu. Servis geri gelince aradaki mesajların hepsi yazıldı: 63 sn'lik pencerede 630 enerji ve 96 üretim satırı, `seq` numaralarında boşluk ve tekrar yok.
 - **Üretim yapılandırması** (`docker-compose.prod.yml`, `ALAN_ADI=localhost` ile ayrı projede): dışarıya yalnızca Caddy açıldı (80/443; veritabanı, MQTT ve API kapalı, Mailpit çalışmadı). HTTP isteği HTTPS'e yönlendi (308), ana sayfa ve `/api` HTTPS üzerinden çalıştı, `/docs` 404, oturumsuz API isteği 401 döndü. HSTS, X-Frame-Options, X-Content-Type-Options ve Referrer-Policy başlıkları geldi. API, istemcinin gönderdiği sahte `X-Forwarded-For` başlığını yok saydı ve Caddy'nin değil istemcinin adresini gördü.
 - **Yedek ve geri yükleme:** `deploy/yedek.sh` ile alınan yedek, README'deki adımlarla boş veritabanına geri yüklendi: telemetri, kullanıcılar, vardiya takvimi, şema göçleri, hiper tablolar, sürekli toplulaştırma ve zamanlanmış işler (sıkıştırma, saklama, yenileme) geri geldi; servisler yeniden başlatılınca veri yazımı sürdü. `deploy/kurulum.sh` Ubuntu sunucusunda denenmedi (söz dizimi denetlendi; `.env` yazan yardımcı işlev özel karakterli değerlerle sınandı).
+- **Anomali skoru (canlı):** ENJ-01'de başlatılan aşırı yük (54 kW; çalışırken olağan düzey 39 kW) üç dakika boyunca skor 3,5–3,6 ile işaretlendi. Makine kartında "◆ Olağan dışı güç" göründü, makine detayında grafik ve açıklama göründü. Aynı denemede PKT-01'in durum geçişi dakikası yanlış işaretlendi; yöntem düzeltildi (yukarıda).
+- **Güvenlik gözden geçirmesi:** Bulgular ve düzeltmeler [docs/guvenlik_incelemesi.md](docs/guvenlik_incelemesi.md) dosyasında. Geçici bir test kullanıcısıyla şunlar doğrulandı:
+  - Çıkış yapılan oturumun çerez kopyası 401 aldı.
+  - Parola değişince eski oturum 401 aldı, yeni oturum çalıştı.
+  - On farklı adresten 10 hatalı denemeden sonra hesap geçici olarak kilitlendi.
+  - Bağımlılıklar güncellendi: FastAPI 0.166 / Starlette 1.10, PyJWT 2.15, react-router 7, Vite 8. `npm audit` ve `pip-audit` temiz çıktı.
+  - react-router 7'ye geçiş, Yönetim sekmelerindeki göreli bağlantıları bozdu (adres her tıklamada uzuyordu). Tarayıcı denemesinde fark edildi; bağlantılar mutlak adrese çevrildi.
 - Yönetim sayfasından eklenen makine 0,6 sn içinde simülatörde, 3 sn içinde veritabanındaydı. Oturumsuz istek 401, operatörün yönetim isteği 403 aldı.

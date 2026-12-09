@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, WebSocket
 
+from fabrika_common.anomaly import THRESHOLD as ANOMALY_THRESHOLD
 from fabrika_common.config import setup_logging
 from fabrika_common.queries import ENERGY_BETWEEN, ENERGY_BUCKETED
 from fabrika_common.shifts import factory_tz, local_midnight_utc, shift_at
@@ -173,6 +174,34 @@ async def machine_production(
         WHERE machine_id = %(id)s AND msg_type = 'uretim' AND time >= %(start)s AND time < %(end)s
         ORDER BY time""", {"id": m["id"], "start": start, "end": end})
     return {"machine_id": m["id"], "from": start, "to": end, "points": rows}
+
+
+@router.get("/api/v1/machines/{machine_id}/anomaly", tags=["makineler"])
+async def machine_anomaly(
+    machine_id: str,
+    start: Annotated[datetime | None, Query(alias="from")] = None,
+    end: Annotated[datetime | None, Query(alias="to")] = None,
+):
+    """Anomali skoru geçmişi (FR-13): dakikalık sapma skoru, taban medyanı ve işaret."""
+    m = await ensure_machine(machine_id)
+    start, end = time_range(start, end, timedelta(hours=1))
+    rows = await fetch("""
+        SELECT time, state, power_kw, median_kw, scale_kw, n_baseline, score, flagged, reason
+        FROM anomaly_scores WHERE machine_id = %(id)s AND time >= %(start)s AND time < %(end)s
+        ORDER BY time""", {"id": m["id"], "start": start, "end": end})
+    return {"machine_id": m["id"], "from": start, "to": end, "threshold": ANOMALY_THRESHOLD, "points": rows}
+
+
+@router.get("/api/v1/anomaly", tags=["göstergeler"])
+async def anomaly_latest():
+    """Her etkin makinenin son anomali skoru (son 5 dakika içinde hesaplanmışsa)."""
+    rows = await fetch("""
+        SELECT DISTINCT ON (a.machine_id) a.machine_id, a.time, a.state, a.power_kw, a.median_kw, a.score,
+               a.flagged, a.reason
+        FROM anomaly_scores a JOIN machines m ON m.id = a.machine_id AND m.is_active
+        WHERE a.time >= now() - interval '5 minutes'
+        ORDER BY a.machine_id, a.time DESC""")
+    return {"threshold": ANOMALY_THRESHOLD, "machines": rows}
 
 
 # ---------------------------------------------------------------------------------- göstergeler

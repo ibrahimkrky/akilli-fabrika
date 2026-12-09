@@ -322,7 +322,9 @@ async def update_user(user_id: int, body: UserUpdate, user=Depends(require("kull
 async def reset_password(user_id: int, body: PasswordReset, user=Depends(require("kullanici_yonet"))):
     _check_password(body.new_password)
     async with pool.connection() as conn, conn.transaction():
-        row = await fetch_one("UPDATE users SET password_hash = %s WHERE id = %s RETURNING id",
+        # Kullanıcının açık oturumları kapanır (sıfırlamanın sebebi çoğu zaman parolanın ele geçmesidir)
+        row = await fetch_one("UPDATE users SET password_hash = %s, sessions_valid_after = now() WHERE id = %s "
+                              "RETURNING id",
                               (hash_password(body.new_password), user_id), conn)
         if row is None:
             raise HTTPException(404, "Kullanıcı bulunamadı")

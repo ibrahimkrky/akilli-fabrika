@@ -20,10 +20,16 @@ from .security import (COOKIE_NAME, PERMISSIONS, ROLES, TOKEN_TTL_S, LoginLimite
 
 log = logging.getLogger("api.auth")
 router = APIRouter(prefix="/api/v1/auth", tags=["kimlik"])
-limiter = LoginLimiter()
+limiter = LoginLimiter()                                         # adres başına: 5 dakikada 5 hata
+account_limiter = LoginLimiter(max_failures=10, window_s=900)    # hesap başına: 15 dakikada 10 hata (dağıtık deneme)
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"   # HTTPS'te true olmalı
 
-USER_SQL = "SELECT id, email, full_name, role_id, is_active, password_hash FROM users WHERE id = %s"
+# Belirteç geçerli mi: kullanıcı etkin, belirteç çıkışta iptal edilmemiş ve parola değişikliğinden sonra verilmiş
+USER_SQL = """
+SELECT id, email, full_name, role_id, is_active, password_hash,
+       (sessions_valid_after IS NOT NULL AND floor(extract(epoch FROM sessions_valid_after))::bigint > %(iat)s) AS stale,
+       EXISTS (SELECT 1 FROM revoked_tokens WHERE jti = %(jti)s) AS revoked
+FROM users WHERE id = %(id)s"""
 
 
 def public_user(u: dict) -> dict:
@@ -47,8 +53,11 @@ async def _user_from_token(token: str | None) -> dict | None:
     except jwt.PyJWTError:
         return None
     # Rol ve etkinlik her istekte veritabanından okunur: pasifleştirilen kullanıcı hemen erişimini kaybeder.
-    user = await fetch_one(USER_SQL, (int(claims["sub"]),))
-    return user if user and user["is_active"] else None
+    user = await fetch_one(USER_SQL, {"id": int(claims["sub"]), "iat": int(claims["iat"]),
+                                      "jti": claims.get("jti") or ""})
+    if not user or not user["is_active"] or user["stale"] or user["revoked"]:
+        return None
+    return user
 
 
 async def current_user(request: Request) -> dict:
@@ -84,7 +93,8 @@ class PasswordChangeIn(BaseModel):
 @router.post("/login")
 async def login(body: LoginIn, request: Request, response: Response):
     key = request.client.host if request.client else "?"
-    if limiter.blocked(key):
+    account = "hesap:" + body.email.strip().lower()
+    if limiter.blocked(key) or account_limiter.blocked(account):
         raise HTTPException(429, "Çok fazla başarısız deneme; birkaç dakika sonra tekrar deneyin")
     user = await fetch_one(
         "SELECT id, email, full_name, role_id, is_active, password_hash FROM users WHERE lower(email) = lower(%s)",
@@ -92,20 +102,38 @@ async def login(body: LoginIn, request: Request, response: Response):
     ok = verify_password(body.password, user["password_hash"] if user else None)
     if not ok or not user["is_active"]:
         limiter.fail(key)
+        account_limiter.fail(account)
+        log.warning("Başarısız giriş: adres=%s hesap=%s", key, body.email.strip()[:200])
         raise HTTPException(401, "E-posta veya parola hatalı")
     limiter.reset(key)
+    account_limiter.reset(account)
     async with pool.connection() as conn, conn.transaction():
         await conn.execute("UPDATE users SET last_login_at = now() WHERE id = %s", (user["id"],))
         await audit(conn, user, "giris", "kullanici", str(user["id"]))
-    token = create_token(user)
-    response.set_cookie(COOKIE_NAME, token, max_age=TOKEN_TTL_S, httponly=True, samesite="strict",
-                        secure=COOKIE_SECURE, path="/")
+    set_session_cookie(response, user)
     # Belirteç gövdede döndürülmez (JavaScript'e açılmasın); tarayıcı ve Swagger çerezi kullanır.
     return {"user": public_user(user)}
 
 
+def set_session_cookie(response: Response, user: dict) -> None:
+    response.set_cookie(COOKIE_NAME, create_token(user), max_age=TOKEN_TTL_S, httponly=True, samesite="strict",
+                        secure=COOKIE_SECURE, path="/")
+
+
 @router.post("/logout")
-async def logout(response: Response):
+async def logout(request: Request, response: Response):
+    """Çerezi siler ve belirteci süresi dolana kadar iptal listesine ekler (çalınmış bir kopyası da işe yaramaz)."""
+    token = _token_from(request.headers, request.cookies)
+    if token:
+        try:
+            claims = decode_token(token)
+        except jwt.PyJWTError:
+            claims = None
+        if claims and claims.get("jti"):
+            async with pool.connection() as conn, conn.transaction():
+                await conn.execute("DELETE FROM revoked_tokens WHERE expires_at < now()")
+                await conn.execute("INSERT INTO revoked_tokens (jti, expires_at) VALUES (%s, to_timestamp(%s)) "
+                                   "ON CONFLICT DO NOTHING", (claims["jti"], int(claims["exp"])))
     response.delete_cookie(COOKIE_NAME, path="/")
     return {"durum": "cikis yapildi"}
 
@@ -116,7 +144,7 @@ async def me(user: dict = Depends(current_user)):
 
 
 @router.post("/password")
-async def change_password(body: PasswordChangeIn, user: dict = Depends(current_user)):
+async def change_password(body: PasswordChangeIn, response: Response, user: dict = Depends(current_user)):
     if not verify_password(body.current_password, user["password_hash"]):
         raise HTTPException(400, "Mevcut parola hatalı")
     try:
@@ -124,9 +152,11 @@ async def change_password(body: PasswordChangeIn, user: dict = Depends(current_u
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     async with pool.connection() as conn, conn.transaction():
-        await conn.execute("UPDATE users SET password_hash = %s WHERE id = %s",
+        # Diğer cihazlardaki oturumlar kapanır; bu oturum yeni belirteçle sürer
+        await conn.execute("UPDATE users SET password_hash = %s, sessions_valid_after = now() WHERE id = %s",
                            (hash_password(body.new_password), user["id"]))
         await audit(conn, user, "parola", "kullanici", str(user["id"]))
+    set_session_cookie(response, user)
     return {"durum": "parola degistirildi"}
 
 
