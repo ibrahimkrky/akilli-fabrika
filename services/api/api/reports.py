@@ -25,18 +25,18 @@ from starlette.concurrency import run_in_threadpool
 
 from fabrika_common.kpi import MachineRow, ProdAgg, build_kpis
 from fabrika_common.queries import COST_BUCKETED, ENERGY_BETWEEN, ENERGY_BUCKETED, PRODUCTION_AGG
-from fabrika_common.shifts import ShiftWindow, factory_tz, parse_shifts, shifts_between
+from fabrika_common.shifts import factory_tz, windows_between
 
 from .alarms import ALARM_SELECT
 from .auth import current_user, require
 from .db import fetch
+from .shiftcal import get_calendar
 from .report_render import Chart, Column, Report, Table, duration_text, to_csv, to_json, to_pdf, tr_number
 from .tariff import totals
 
 log = logging.getLogger("api.reports")
 router = APIRouter(prefix="/api/v1/reports", tags=["raporlar"], dependencies=[Depends(current_user)])
 TZ = factory_tz()
-SHIFTS = parse_shifts()
 GAP_S = 15                      # analiz servisiyle aynı: 15 sn'den uzun boşluk 'veri yok'
 CHART_MAX_BARS = 200
 
@@ -331,7 +331,7 @@ def add_prod(a: ProdAgg, b: ProdAgg) -> ProdAgg:
 
 async def build_oee(p: Params) -> Report:
     now = utcnow()
-    windows = [(s, e) for s, e in shifts_between(p.start, p.end, SHIFTS, TZ) if s < now]
+    windows = [w for w in windows_between(p.start, p.end, await get_calendar(), TZ) if w.start < now]
     info = await machine_info()
 
     async def one(s: datetime, e: datetime):
@@ -342,15 +342,16 @@ async def build_oee(p: Params) -> Report:
 
     results = []
     for i in range(0, len(windows), 4):          # havuzu tüketmemek için en fazla 4 vardiya aynı anda
-        results += await asyncio.gather(*(one(s, e) for s, e in windows[i:i + 4]))
+        results += await asyncio.gather(*(one(w.start, w.end) for w in windows[i:i + 4]))
 
     # Dönemler: vardiya ya da gün (vardiyanın başladığı yerel gün)
     groups: dict[str, dict] = {}
-    for (s, e), (prod, energy) in zip(windows, results):
+    for w, (prod, energy) in zip(windows, results):
+        s, e = w.start, w.end
         if not prod and not any(energy.values()):
             continue                                # verisi olmayan vardiya (sistem kapalıydı)
         if p.resolution == "vardiya":
-            key = ShiftWindow(s, e, False).label(TZ) + (" (sürüyor)" if e > now else "")
+            key = w.label(TZ) + (" (sürüyor)" if e > now else "")
         else:
             key = f"{s.astimezone(TZ):%d.%m.%Y}"
         g = groups.setdefault(key, {"start": s, "prod": {}, "energy": defaultdict(float)})

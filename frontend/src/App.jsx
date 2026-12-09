@@ -100,7 +100,7 @@ export default function App() {
     { to: '/oee', label: 'OEE ve üretim' },
     { to: '/alarmlar', label: 'Alarmlar', badge: <AlarmBadge /> },
     can('rapor_al') && { to: '/raporlar', label: 'Raporlar' },
-    (can('makine_yonet') || can('kullanici_yonet') || can('alarm_kurali') || can('tarife_yonet')) && { to: '/yonetim', label: 'Yönetim' },
+    (can('makine_yonet') || can('kullanici_yonet') || can('alarm_kurali') || can('tarife_yonet') || can('vardiya_yonet')) && { to: '/yonetim', label: 'Yönetim' },
   ].filter(Boolean)
 
   return (

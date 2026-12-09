@@ -1,0 +1,36 @@
+# Üretim ortamı ters vekil sunucusu: alan adı için Let's Encrypt sertifikasını kendisi alır ve yeniler.
+{
+	email {$ACME_EPOSTA}
+}
+
+{$ALAN_ADI} {
+	encode gzip
+
+	# API ve canlı veri doğrudan API'ye: X-Forwarded-For istemcinin gerçek adresini taşır
+	# (giriş deneme sınırı bu adrese göre uygulanır; istemcinin gönderdiği başlık yok sayılır).
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /ws/* {
+		reverse_proxy api:8000
+	}
+	# Swagger yalnızca geliştirme ortamında
+	handle /docs* {
+		respond 404
+	}
+	handle {
+		reverse_proxy frontend:80
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+	log {
+		output stdout
+		format console
+	}
+}

@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
 
 from collections.abc import Awaitable, Callable
 
@@ -21,6 +22,9 @@ from fabrika_common.config import db_dsn, mqtt_settings
 log = logging.getLogger("api.live")
 
 
+SIM_STATUS_TOPIC = "kontrol/simulator/durum"
+
+
 class LiveHub:
     def __init__(self) -> None:
         self.clients: set[WebSocket] = set()
@@ -30,6 +34,9 @@ class LiveHub:
         self._tasks: list[asyncio.Task] = []
         # Her MQTT (yeniden) bağlantısında çalışır: ör. kalıcı katalog mesajını yeniden yayınla
         self.on_connected: Callable[[], Awaitable[None]] | None = None
+        # Simülatörün son senaryo durumu (kontrol/simulator/durum) ve alındığı an
+        self.sim_status: dict | None = None
+        self.sim_status_at: float | None = None
 
     # ---------------------------------------------------------------- yaşam döngüsü
     async def start(self) -> None:
@@ -65,7 +72,7 @@ class LiveHub:
             log.error("MQTT bağlantısı reddedildi: %s", reason_code)
             return
         log.info("Canlı veri için MQTT'ye bağlanıldı")
-        client.subscribe("dogrulanmis/#", qos=0)
+        client.subscribe([("dogrulanmis/#", 0), (SIM_STATUS_TOPIC, 1)])
         if self.on_connected and self.loop:
             asyncio.run_coroutine_threadsafe(self._run_hook(), self.loop)
 
@@ -77,6 +84,12 @@ class LiveHub:
 
     def _on_mqtt(self, client, userdata, msg) -> None:
         text = msg.payload.decode("utf-8", errors="replace")
+        if msg.topic == SIM_STATUS_TOPIC:
+            try:
+                self.sim_status, self.sim_status_at = json.loads(text), time.time()
+            except ValueError:
+                log.warning("Geçersiz simülatör durumu")
+            return
         assert self.loop and self.queue
         self.loop.call_soon_threadsafe(self._enqueue, text)
 

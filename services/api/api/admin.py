@@ -333,7 +333,7 @@ async def reset_password(user_id: int, body: PasswordReset, user=Depends(require
 # ------------------------------------------------------------------------------------ değişiklik kaydı
 @router.get("/audit")
 async def audit_log(
-    entity: Literal["makine", "hat", "kullanici", "alarm_kurali", "tarife"] | None = None,
+    entity: Literal["makine", "hat", "kullanici", "alarm_kurali", "tarife", "vardiya", "senaryo"] | None = None,
     entity_id: str | None = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     _=Depends(require("degisiklik_kaydi")),

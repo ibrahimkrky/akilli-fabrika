@@ -1,0 +1,29 @@
+# Yük testi ortamı (H1, H2): ana sistemle aynı servisler, ayrı Docker projesinde ('fabrika-yuk'),
+# kendi veritabanı ve MQTT verisiyle. Dışarıya port açılmaz; ana sistem çalışırken de kullanılabilir.
+#   python loadtest/run.py          (kurar, ölçer, sonuçları yazar, ortamı siler)
+services:
+  mosquitto: { container_name: yuk-mosquitto, ports: !reset [] }
+  db: { container_name: yuk-db, ports: !reset [] }
+  simulator: { container_name: yuk-simulator }
+  ingestion: { container_name: yuk-ingestion }
+  analysis: { container_name: yuk-analysis }
+  api: { container_name: yuk-api, ports: !reset [] }
+  frontend: { container_name: yuk-frontend, ports: !reset [], profiles: ["arayuz"] }
+  mailpit: { container_name: yuk-mailpit, ports: !reset [] }
+
+  uretec:
+    build: { context: ., dockerfile: loadtest/Dockerfile }
+    container_name: yuk-uretec
+    profiles: ["uretec"]
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      MQTT_HOST: mosquitto
+      MQTT_USER: admin
+      MQTT_PASS: ${MQTT_ADMIN_PASS}
+      API_URL: http://api:8000
+      ILK_YONETICI_EMAIL: ${ILK_YONETICI_EMAIL}
+      ILK_YONETICI_PAROLA: ${ILK_YONETICI_PAROLA}
+    depends_on: [api, ingestion]

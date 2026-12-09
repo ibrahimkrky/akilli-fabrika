@@ -4,9 +4,9 @@ import { useApi } from '../../api.js'
 const ACTIONS = {
   olustur: 'Oluşturdu', guncelle: 'Güncelledi', pasiflestir: 'Pasifleştirdi', etkinlestir: 'Etkinleştirdi',
   parola: 'Parolasını değiştirdi', parola_sifirla: 'Parola sıfırladı',
-  fiyat_ekle: 'Fiyat ekledi', fiyat_sil: 'Fiyat sildi',
+  fiyat_ekle: 'Fiyat ekledi', fiyat_sil: 'Fiyat sildi', ekle: 'Ekledi', sil: 'Sildi', baslat: 'Başlattı',
 }
-const ENTITIES = { makine: 'Makine', hat: 'Hat', kullanici: 'Kullanıcı', alarm_kurali: 'Alarm kuralı', tarife: 'Tarife' }
+const ENTITIES = { makine: 'Makine', hat: 'Hat', kullanici: 'Kullanıcı', alarm_kurali: 'Alarm kuralı', tarife: 'Tarife', vardiya: 'Vardiya', senaryo: 'Senaryo' }
 const IGNORED = new Set(['updated_at', 'created_at', 'last_login_at', 'active_machines'])
 
 /** Önce/sonra kayıtları arasındaki değişen alanlar */

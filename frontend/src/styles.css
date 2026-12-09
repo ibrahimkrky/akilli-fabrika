@@ -209,3 +209,37 @@ input:disabled, select:disabled { background: var(--grid); color: var(--muted); 
 .table-scroll { overflow-x: auto; }
 .report-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 8px 0 2px; }
 .table.compact th, .table.compact td { padding: 5px 8px; font-size: 12.5px; white-space: nowrap; }
+
+/* Vardiya takvimi */
+.shift-current { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.2fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .shift-current { grid-template-columns: 1fr; } }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.week-grid { display: flex; flex-direction: column; gap: 4px; }
+.week-row { display: grid; grid-template-columns: 36px 1fr; align-items: center; gap: 8px; }
+.week-day { font-size: 13px; color: var(--muted); }
+.week-track { position: relative; height: 24px; background: var(--grid); border-radius: 4px; }
+.week-axis .week-track { background: none; height: 14px; }
+.week-axis .week-track span { position: absolute; transform: translateX(-50%); font-size: 11px; color: var(--muted); }
+.week-axis .week-track span:first-child { transform: none; }
+.week-axis .week-track span:last-child { transform: translateX(-100%); }
+.week-bar { position: absolute; top: 2px; bottom: 2px; background: var(--c); border-radius: 3px; color: #fff; font-size: 11px;
+  overflow: hidden; white-space: nowrap; display: flex; align-items: center; padding: 0 6px; border-left: 1px solid #fff; }
+.week-empty { position: absolute; left: 8px; top: 4px; }
+.day-toggles { display: flex; gap: 2px; }
+.day-toggles button { border: 1px solid var(--line); background: #fff; border-radius: 4px; padding: 3px 5px; font-size: 12px; cursor: pointer; color: var(--muted); }
+.day-toggles button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.shift-edit input[type=time] { width: 96px; }
+.shift-edit input:not([type]) { width: 110px; }
+.upcoming-shifts { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; padding: 3px 8px; border-radius: 10px; background: var(--grid); }
+.modal:has(.shift-edit) { width: min(840px, 100%); }
+
+/* Senaryolar */
+.scenario-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin: 8px 0 4px; }
+.scenario-card { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.scenario-card p { margin: 0; flex: 1; }
+.scenario-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.scenario-actions { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.scenario-actions label { display: flex; flex-direction: column; gap: 2px; color: var(--muted); }
+.scenario-actions input { width: 72px; }
+.form-ok { background: #e3f4ea; color: #1f6e40; border-radius: 6px; padding: 8px 10px; font-size: 13px; margin-bottom: 8px; }

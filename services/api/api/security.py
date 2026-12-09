@@ -27,6 +27,8 @@ PERMISSIONS: dict[str, tuple[str, ...]] = {
     "alarm_kurali": ("makine_muhendisi", "sistem_yoneticisi"),               # FR-10: eşikleri mühendis belirler
     "tarife_yonet": ("isletme_yoneticisi", "sistem_yoneticisi"),             # FR-08: fiyatları yönetici tanımlar
     # FR-11: rapor yöneticinin işi; mühendis de duruş/enerji analizi için veri dışa aktarır
+    "senaryo_baslat": ("makine_muhendisi", "sistem_yoneticisi"),             # senaryolar alarm ve e-posta üretir
+    "vardiya_yonet": ("isletme_yoneticisi", "sistem_yoneticisi"),            # vardiya planı yönetimin işi
     "rapor_al": ("isletme_yoneticisi", "makine_muhendisi", "sistem_yoneticisi"),
 }
 

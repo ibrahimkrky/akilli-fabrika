@@ -1,0 +1,65 @@
+# Üretim (bulut) dağıtımı: docker-compose.yml üzerine uygulanır.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Ayrıntılar: README → Bulut dağıtımı, kurulum betiği: deploy/kurulum.sh
+#
+# Geliştirme ortamından farkları:
+#  * Dışarıya yalnızca Caddy açılır (80/443). Veritabanı, MQTT, API ve ön yüz yalnızca iç ağdadır.
+#  * HTTPS (Let's Encrypt), güvenli çerez (COOKIE_SECURE=true), güvenlik başlıkları.
+#  * Mailpit yok: alarm e-postaları .env'deki gerçek SMTP sunucusundan gönderilir.
+#  * Konteyner günlükleri boyutla sınırlanır; bellek sınırları yük testi sonuçlarına göre belirlendi.
+x-log: &log
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: fabrika-caddy
+    environment:
+      ALAN_ADI: ${ALAN_ADI:?ALAN_ADI .env dosyasında tanımlanmalı}
+      ACME_EPOSTA: ${ACME_EPOSTA:?ACME_EPOSTA .env dosyasında tanımlanmalı}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [frontend, api]
+    restart: unless-stopped
+    <<: *log
+
+  mosquitto:
+    ports: !reset []
+    <<: *log
+  db:
+    ports: !reset []
+    shm_size: 256m
+    <<: *log
+  simulator:
+    <<: *log
+  ingestion:
+    deploy: { resources: { limits: { memory: 256m } } }
+    <<: *log
+  analysis:
+    environment:
+      UYGULAMA_ADRESI: https://${ALAN_ADI}
+    deploy: { resources: { limits: { memory: 256m } } }
+    <<: *log
+  api:
+    ports: !reset []
+    environment:
+      COOKIE_SECURE: "true"
+    deploy: { resources: { limits: { memory: 512m } } }
+    <<: *log
+  frontend:
+    ports: !reset []
+    <<: *log
+  mailpit:
+    profiles: ["gelistirme"]
+
+volumes:
+  caddy-data:
+  caddy-config:

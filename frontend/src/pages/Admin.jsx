@@ -7,8 +7,8 @@ import Users from './admin/Users.jsx'
 import Audit from './admin/Audit.jsx'
 import AlarmRules from './admin/AlarmRules.jsx'
 import Tariff from './admin/Tariff.jsx'
-
-const SOON = ['Vardiya takvimi', 'Simülasyon senaryoları']
+import ShiftCalendar from './admin/ShiftCalendar.jsx'
+import Scenarios from './admin/Scenarios.jsx'
 
 export default function Admin() {
   const { can } = useAuth()
@@ -17,7 +17,11 @@ export default function Admin() {
     can('makine_yonet') && { to: 'makineler', label: 'Makineler', el: <Machines canEdit /> },
     can('makine_yonet') && { to: 'hatlar', label: 'Hatlar', el: <Lines canEdit={can('hat_yonet')} /> },
     can('tarife_yonet') && { to: 'tarife', label: 'Tarife', el: <Tariff /> },
+    (can('vardiya_yonet') || can('makine_yonet')) &&
+      { to: 'vardiya', label: 'Vardiya takvimi', el: <ShiftCalendar canEdit={can('vardiya_yonet')} /> },
     can('alarm_kurali') && { to: 'alarm-kurallari', label: 'Alarm kuralları', el: <AlarmRules /> },
+    (can('senaryo_baslat') || can('makine_yonet')) &&
+      { to: 'senaryolar', label: 'Senaryolar', el: <Scenarios canRun={can('senaryo_baslat')} /> },
     can('kullanici_yonet') && { to: 'kullanicilar', label: 'Kullanıcılar', el: <Users /> },
     can('degisiklik_kaydi') && { to: 'kayit', label: 'Değişiklik kaydı', el: <Audit /> },
   ].filter(Boolean)
@@ -37,9 +41,6 @@ export default function Admin() {
           {tabs.map((t) => <Route key={t.to} path={t.to} element={t.el} />)}
           <Route path="*" element={<Navigate to={tabs[0].to} replace />} />
         </Routes>
-      </Card>
-      <Card title="Sırada">
-        <ul className="plain muted">{SOON.map((s) => <li key={s}>{s}</li>)}</ul>
       </Card>
     </div>
   )

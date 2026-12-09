@@ -11,20 +11,26 @@ import json
 import math
 import random
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import paho.mqtt.client as mqtt
 
 from fabrika_common.catalog import Catalog, static_catalog
 from fabrika_common.config import env_float, mqtt_settings, retry, setup_logging
 from fabrika_common.schemas import SCHEMA_VERSION, format_ts
-from fabrika_common.shifts import factory_tz, parse_shifts, shift_at
+from fabrika_common.shifts import ShiftCalendar, default_names, factory_tz, parse_shifts, shift_at
 
 from .model import MachineSim, SimParams
 
 log = setup_logging("simulator")
 CONTROL_TOPIC = "kontrol/simulator"
 CATALOG_TOPIC = "kontrol/katalog"   # API tarafından yayınlanan kalıcı (retained) katalog
+SHIFT_TOPIC = "kontrol/vardiya"     # API tarafından yayınlanan kalıcı vardiya takvimi
+STATUS_TOPIC = "kontrol/simulator/durum"   # süren senaryolar (kalıcı); Yönetim → Senaryolar sekmesi okur
+STATUS_EVERY_S = 5
+# Senaryo -> Overrides alanı (süreli senaryolar)
+TIMED = {"asiri_yuk": "overload_until", "ariza": "forced_fault_until", "uzun_bekleme": "forced_wait_until",
+         "dusuk_guc_faktoru": "low_pf_until", "veri_kaybi": "silent_until", "bakim": "maintenance_until"}
 
 SCENARIO_DEFAULT_S = {
     "asiri_yuk": 120,          # AR-01: %115 üzeri > 60 sn
@@ -47,7 +53,8 @@ class Simulator:
             wait_interval_s=env_float("SIM_BEKLEME_ARASI_DAKIKA", 45) * 60,
             scrap_rate=env_float("SIM_FIRE_ORANI", 0.02),
         )
-        self.shifts = parse_shifts()
+        # API'nin kalıcı takvim mesajı gelene kadar .env VARDIYALAR kullanılır
+        self.shifts = ShiftCalendar.simple(default_names(parse_shifts()))
         self.tz = factory_tz()
         self.rng = random.Random()
         # API'nin kalıcı katalog mesajı gelene kadar tohum kataloğu kullanılır
@@ -79,7 +86,7 @@ class Simulator:
             log.error("MQTT bağlantısı reddedildi: %s", reason_code)
             return
         log.info("MQTT aracısına bağlanıldı")
-        client.subscribe([(CONTROL_TOPIC, 1), (CATALOG_TOPIC, 1)])
+        client.subscribe([(CONTROL_TOPIC, 1), (CATALOG_TOPIC, 1), (SHIFT_TOPIC, 1)])
 
     def _on_control(self, client, userdata, msg) -> None:
         if msg.topic == CATALOG_TOPIC:
@@ -87,6 +94,16 @@ class Simulator:
                 self.apply_catalog(Catalog.from_dict(json.loads(msg.payload)))
             except Exception as exc:  # noqa: BLE001
                 log.warning("Geçersiz katalog mesajı: %s", exc)
+            return
+        if msg.topic == SHIFT_TOPIC:
+            try:
+                cal = ShiftCalendar.from_dict(json.loads(msg.payload))
+                if cal != self.shifts:
+                    self.shifts = cal
+                    log.info("Vardiya takvimi güncellendi: %d plan sürümü, %d çalışılmayan gün",
+                             len(cal.versions), len(cal.holidays))
+            except Exception as exc:  # noqa: BLE001
+                log.warning("Geçersiz vardiya takvimi mesajı: %s", exc)
             return
         try:
             cmd = json.loads(msg.payload)
@@ -136,6 +153,20 @@ class Simulator:
             elif name == "bozuk_mesaj":
                 o.corrupt_next = True
         log.info("Senaryo uygulandı: %s -> %s", name, machine or "tüm makineler")
+        self.publish_status()
+
+    def publish_status(self) -> None:
+        """Süren senaryoları bitiş zamanlarıyla (UTC) kalıcı mesaj olarak yayınlar."""
+        mono, now = time.monotonic(), datetime.now(timezone.utc)
+        active = []
+        for code, sim in sorted(self.machines.items()):
+            for name, attr in TIMED.items():
+                left = getattr(sim.overrides, attr) - mono
+                if left > 0:
+                    active.append({"senaryo": name, "makine": code, "kalan_s": round(left),
+                                   "bitis": format_ts(now + timedelta(seconds=left))})
+        self.client.publish(STATUS_TOPIC, json.dumps({"ts": format_ts(now), "aktif": active}, ensure_ascii=False),
+                            qos=1, retain=True)
 
     def _next_seq(self, topic: str) -> int:
         self.seq[topic] = self.seq.get(topic, -1) + 1
@@ -148,7 +179,8 @@ class Simulator:
     # ------------------------------------------------------------------ döngü
     async def run(self) -> None:
         log.info("Simülasyon başladı: %d makine, %d istasyon, vardiyalar=%s",
-                 len(self.machines), len(self.catalog.stations), self.shifts)
+                 len(self.machines), len(self.catalog.stations),
+                 ", ".join(f"{s.name} {s.hours}" for s in self.shifts.versions[-1].shifts))
         tick = 0
         start = time.monotonic()
         last = start
@@ -206,6 +238,8 @@ class Simulator:
 
         if tick % 10 == 0:
             self.publish_ambient(ts, hour_local, shift.active)
+        if tick % STATUS_EVERY_S == 0:
+            self.publish_status()
 
     def publish_ambient(self, ts: str, hour_local: float, active: bool) -> None:
         for station, line in list(self.catalog.stations.items()):

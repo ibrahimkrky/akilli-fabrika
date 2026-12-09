@@ -1,0 +1,230 @@
+{
+  "meta": {
+    "zaman": "2026-12-09 19:29",
+    "makine": "12 çekirdek, 16675123200 bayt bellek (Docker)",
+    "sure_s": 120,
+    "isinma_s": 20
+  },
+  "adimlar": [
+    {
+      "noktalar": 100,
+      "sure_s": 120,
+      "yayinlanan": 14400,
+      "mesaj_hizi": 120.0,
+      "ekrana_ulasan": 14400,
+      "veritabanina_yazilan": 14395,
+      "yazilma_orani": 0.9997,
+      "gecikme_ms": {
+        "p50": 123.0,
+        "p95": 237.4,
+        "p99": 276.3,
+        "maks": 346.2,
+        "ort": 126.6
+      },
+      "uretec_gec_kalan_saniye": 0,
+      "uretec_tur_ms_p95": 48.770592999971996,
+      "kaynak": {
+        "mosquitto": {
+          "cpu_ort": 1.0,
+          "cpu_maks": 1.5,
+          "bellek_mib": 5.0
+        },
+        "db": {
+          "cpu_ort": 12.0,
+          "cpu_maks": 19.5,
+          "bellek_mib": 64.0
+        },
+        "simulator": {
+          "cpu_ort": 0.7,
+          "cpu_maks": 1.6,
+          "bellek_mib": 29.0
+        },
+        "ingestion": {
+          "cpu_ort": 7.3,
+          "cpu_maks": 10.7,
+          "bellek_mib": 33.0
+        },
+        "analysis": {
+          "cpu_ort": 2.1,
+          "cpu_maks": 5.9,
+          "bellek_mib": 27.0
+        },
+        "api": {
+          "cpu_ort": 4.1,
+          "cpu_maks": 5.5,
+          "bellek_mib": 53.0
+        },
+        "toplam": {
+          "cpu_ort": 27.1,
+          "cpu_maks": 39.4,
+          "bellek_mib": 209.0
+        }
+      }
+    },
+    {
+      "noktalar": 250,
+      "sure_s": 120,
+      "yayinlanan": 36000,
+      "mesaj_hizi": 300.0,
+      "ekrana_ulasan": 36000,
+      "veritabanina_yazilan": 35997,
+      "yazilma_orani": 0.9999,
+      "gecikme_ms": {
+        "p50": 302.6,
+        "p95": 590.2,
+        "p99": 653.2,
+        "maks": 893.7,
+        "ort": 307.4
+      },
+      "uretec_gec_kalan_saniye": 0,
+      "uretec_tur_ms_p95": 68.25550500002464,
+      "kaynak": {
+        "mosquitto": {
+          "cpu_ort": 2.0,
+          "cpu_maks": 2.5,
+          "bellek_mib": 5.0
+        },
+        "db": {
+          "cpu_ort": 24.5,
+          "cpu_maks": 33.6,
+          "bellek_mib": 78.0
+        },
+        "simulator": {
+          "cpu_ort": 0.7,
+          "cpu_maks": 2.0,
+          "bellek_mib": 29.0
+        },
+        "ingestion": {
+          "cpu_ort": 15.5,
+          "cpu_maks": 18.1,
+          "bellek_mib": 33.0
+        },
+        "analysis": {
+          "cpu_ort": 2.9,
+          "cpu_maks": 6.2,
+          "bellek_mib": 27.0
+        },
+        "api": {
+          "cpu_ort": 9.1,
+          "cpu_maks": 10.8,
+          "bellek_mib": 53.0
+        },
+        "toplam": {
+          "cpu_ort": 54.8,
+          "cpu_maks": 66.7,
+          "bellek_mib": 222.0
+        }
+      }
+    },
+    {
+      "noktalar": 500,
+      "sure_s": 120,
+      "yayinlanan": 72000,
+      "mesaj_hizi": 600.0,
+      "ekrana_ulasan": 31306,
+      "veritabanina_yazilan": 28655,
+      "yazilma_orani": 0.398,
+      "gecikme_ms": {
+        "p50": 34579.0,
+        "p95": 73189.5,
+        "p99": 76641.2,
+        "maks": 77928.1,
+        "ort": 35719.1
+      },
+      "uretec_gec_kalan_saniye": 0,
+      "uretec_tur_ms_p95": 82.92712799993751,
+      "kaynak": {
+        "mosquitto": {
+          "cpu_ort": 2.4,
+          "cpu_maks": 4.4,
+          "bellek_mib": 35.0
+        },
+        "db": {
+          "cpu_ort": 30.5,
+          "cpu_maks": 41.1,
+          "bellek_mib": 85.0
+        },
+        "simulator": {
+          "cpu_ort": 0.6,
+          "cpu_maks": 1.8,
+          "bellek_mib": 29.0
+        },
+        "ingestion": {
+          "cpu_ort": 14.7,
+          "cpu_maks": 23.2,
+          "bellek_mib": 33.0
+        },
+        "analysis": {
+          "cpu_ort": 6.0,
+          "cpu_maks": 8.6,
+          "bellek_mib": 29.0
+        },
+        "api": {
+          "cpu_ort": 7.6,
+          "cpu_maks": 12.0,
+          "bellek_mib": 53.0
+        },
+        "toplam": {
+          "cpu_ort": 61.8,
+          "cpu_maks": 86.2,
+          "bellek_mib": 262.0
+        }
+      }
+    },
+    {
+      "noktalar": 1000,
+      "sure_s": 120,
+      "yayinlanan": 144000,
+      "mesaj_hizi": 1200.0,
+      "ekrana_ulasan": 28054,
+      "veritabanina_yazilan": 0,
+      "yazilma_orani": 0.0,
+      "gecikme_ms": {
+        "p50": 129490.0,
+        "p95": 164468.0,
+        "p99": 167645.7,
+        "maks": 168872.0,
+        "ort": 129405.5
+      },
+      "uretec_gec_kalan_saniye": 0,
+      "uretec_tur_ms_p95": 138.4699149998596,
+      "kaynak": {
+        "mosquitto": {
+          "cpu_ort": 3.3,
+          "cpu_maks": 8.4,
+          "bellek_mib": 127.0
+        },
+        "db": {
+          "cpu_ort": 31.6,
+          "cpu_maks": 41.9,
+          "bellek_mib": 94.0
+        },
+        "simulator": {
+          "cpu_ort": 0.5,
+          "cpu_maks": 1.6,
+          "bellek_mib": 28.0
+        },
+        "ingestion": {
+          "cpu_ort": 13.6,
+          "cpu_maks": 15.5,
+          "bellek_mib": 33.0
+        },
+        "analysis": {
+          "cpu_ort": 7.9,
+          "cpu_maks": 15.8,
+          "bellek_mib": 28.0
+        },
+        "api": {
+          "cpu_ort": 7.2,
+          "cpu_maks": 8.8,
+          "bellek_mib": 53.0
+        },
+        "toplam": {
+          "cpu_ort": 64.1,
+          "cpu_maks": 78.5,
+          "bellek_mib": 362.0
+        }
+      }
+    }
+  ]
+}

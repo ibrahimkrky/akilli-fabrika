@@ -15,14 +15,16 @@ import psycopg
 from psycopg.rows import dict_row
 
 from fabrika_common.config import db_dsn, env_float, retry, setup_logging
-from fabrika_common.queries import ENERGY_BETWEEN, PRODUCTION_AGG
-from fabrika_common.shifts import ShiftWindow, factory_tz, parse_shifts, shift_at
+from fabrika_common.queries import ENERGY_BETWEEN, PRODUCTION_AGG, SHIFT_DEFINITIONS, SHIFT_HOLIDAYS, SHIFT_VERSIONS
+from fabrika_common.shifts import (ShiftCalendar, ShiftWindow, calendar_from_rows, default_names, factory_tz,
+                                   parse_shifts, shift_at)
 
 from .alarm_service import AlarmService
 from fabrika_common.kpi import Kpi, MachineRow, ProdAgg, build_kpis
 
 log = setup_logging("analysis")
 GAP_S = 15  # üretim mesajları 5 sn'de bir; 3 mesaj gelmezse aradaki süre 'veri yok'
+CALENDAR_RELOAD_S = 30
 
 UPSERT = """
 INSERT INTO {table} (scope, ref, shift_start, shift_end, planned_s, run_s, down_s, availability,
@@ -57,6 +59,22 @@ def kpi_params(k: Kpi, shift: ShiftWindow, computed_at: datetime) -> dict:
     }
 
 
+def load_calendar(conn: psycopg.Connection) -> ShiftCalendar:
+    """Vardiya takvimi veritabanından (Yönetim → Vardiya takvimi); tablo henüz yoksa ya da boşsa VARDIYALAR."""
+    try:
+        with conn.cursor(row_factory=dict_row) as cur:
+            rows = []
+            for sql in (SHIFT_VERSIONS, SHIFT_DEFINITIONS, SHIFT_HOLIDAYS):
+                cur.execute(sql)
+                rows.append(cur.fetchall())
+        conn.commit()
+        cal = calendar_from_rows(*rows)
+    except psycopg.errors.UndefinedTable:
+        conn.rollback()
+        cal = None
+    return cal or ShiftCalendar.simple(default_names(parse_shifts()))
+
+
 def compute_once(conn: psycopg.Connection, shifts, tz, write_history: bool) -> list[Kpi]:
     now = datetime.now(timezone.utc)
     shift = shift_at(now, shifts, tz)
@@ -86,9 +104,10 @@ def compute_once(conn: psycopg.Connection, shifts, tz, write_history: bool) -> l
 
 def main() -> None:
     period = env_float("ANALIZ_PERIYOT_S", 5)
-    shifts, tz = parse_shifts(), factory_tz()
+    tz = factory_tz()
+    shifts: ShiftCalendar | None = None
     conn = None
-    last_history = 0.0
+    last_history = last_calendar = 0.0
     log.info("Analiz servisi başladı (periyot %.0f sn)", period)
     threading.Thread(target=AlarmService().run, name="alarm", daemon=True).start()
     while True:
@@ -96,6 +115,8 @@ def main() -> None:
         try:
             if conn is None or conn.closed:
                 conn = retry(lambda: psycopg.connect(db_dsn()), "Veritabanı bağlantısı", log)
+            if shifts is None or started - last_calendar >= CALENDAR_RELOAD_S:
+                shifts, last_calendar = load_calendar(conn), started
             write_history = started - last_history >= 60
             kpis = compute_once(conn, shifts, tz, write_history)
             if write_history:

@@ -4,6 +4,7 @@
 user simulator
 topic write fabrika/#
 topic read kontrol/#
+topic write kontrol/simulator/durum
 
 # Veri alma servisi: ham ölçümleri okur, doğrulanmış ölçümleri yeniden yayınlar
 user ingestion
@@ -14,6 +15,7 @@ topic write dogrulanmis/#
 user api
 topic read dogrulanmis/#
 topic write kontrol/#
+topic read kontrol/simulator/durum
 
 # Yönetici (scripts/senaryo.py ve hata ayıklama)
 user admin

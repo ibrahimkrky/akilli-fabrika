@@ -90,3 +90,9 @@ LEFT JOIN prices pr ON pr.period_id = tp.id AND e.bucket >= pr.valid_from AND e.
 GROUP BY 1, 2, 3
 ORDER BY 1, 2, 3
 """
+
+# Vardiya takvimi (shifts.calendar_from_rows ile birleştirilir)
+SHIFT_VERSIONS = "SELECT id, valid_from FROM shift_calendars ORDER BY valid_from"
+SHIFT_DEFINITIONS = """SELECT calendar_id, name, start_local, end_minutes, weekdays
+FROM shift_definitions ORDER BY calendar_id, start_local"""
+SHIFT_HOLIDAYS = "SELECT day FROM shift_holidays ORDER BY day"

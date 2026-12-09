@@ -1,4 +1,4 @@
-"""Simülasyon senaryosu başlatır (Rapor Tablo 3.8). Parça 2'de bu işlem arayüzden yapılacak.
+"""Simülasyon senaryosu başlatır (Rapor Tablo 3.8). Aynı işlem arayüzde Yönetim → Senaryolar sekmesinden yapılır.
 
 Kullanım:
     python scripts/senaryo.py asiri_yuk --makine PRS-01 [--sure 120]

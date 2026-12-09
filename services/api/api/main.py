@@ -13,15 +13,20 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, WebSocket
 
 from fabrika_common.config import setup_logging
 from fabrika_common.queries import ENERGY_BETWEEN, ENERGY_BUCKETED
-from fabrika_common.shifts import factory_tz, local_midnight_utc, parse_shifts, shift_at
+from fabrika_common.shifts import factory_tz, local_midnight_utc, shift_at
 
-from . import admin, alarms, auth, reports, tariff
+from . import admin, alarms, auth, reports, scenarios, shiftcal, tariff
 from .db import fetch, pool, run_migrations
 from .live import hub
 
 log = setup_logging("api")
-SHIFTS = parse_shifts()
 TZ = factory_tz()
+
+
+async def on_mqtt_connected() -> None:
+    """MQTT bağlantısı (yeniden) kurulunca kalıcı yapılandırma mesajları: makine kataloğu ve vardiya takvimi."""
+    await admin.publish_catalog()
+    await shiftcal.publish()
 
 
 @asynccontextmanager
@@ -29,7 +34,8 @@ async def lifespan(app: FastAPI):
     await pool.open(wait=True, timeout=120)
     await run_migrations()
     await auth.ensure_first_admin()
-    hub.on_connected = admin.publish_catalog
+    await shiftcal.ensure_calendar()
+    hub.on_connected = on_mqtt_connected
     await hub.start()
     yield
     await hub.stop()
@@ -78,7 +84,7 @@ async def health():
 
 @router.get("/api/v1/shift", tags=["genel"])
 async def current_shift():
-    s = shift_at(utcnow(), SHIFTS, TZ)
+    s = shift_at(utcnow(), await shiftcal.get_calendar(), TZ)
     return {"start": s.start, "end": s.end, "active": s.active, "label": s.label(TZ)}
 
 
@@ -203,7 +209,7 @@ async def kpi_summary():
     active_ids = {r["id"] for r in await fetch("SELECT id FROM machines WHERE is_active")}
     kpis = {(r["scope"], r["ref"]): r for r in await fetch(
         "SELECT * FROM kpi_current WHERE scope IN ('tesis', 'hat', 'yardimci')")}
-    s = shift_at(now, SHIFTS, TZ)
+    s = shift_at(now, await shiftcal.get_calendar(), TZ)
     cost = await tariff.today_and_shift_cost(now, min(s.start, now))
     plant = kpis.get(("tesis", "tesis"))
     output = plant["output_parts"] if plant else None
@@ -285,3 +291,5 @@ app.include_router(admin.router)
 app.include_router(alarms.router)
 app.include_router(tariff.router)
 app.include_router(reports.router)
+app.include_router(shiftcal.router)
+app.include_router(scenarios.router)
