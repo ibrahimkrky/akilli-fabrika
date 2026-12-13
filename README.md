@@ -131,7 +131,12 @@ Ayrıntılı alan kuralları `common/fabrika_common/schemas.py` dosyasında. Bu 
 | Sistem yöneticisi | Tümü | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 
 Kurallar:
-- **Kayıtlar silinmez, pasifleştirilir.** Geçmiş ölçümler ve OEE geçmişi kalır; pasif makinenin yeni mesajları reddedilir. Bir kod (pasif kayıtlar dahil) bir kez kullanılabilir.
+- **Kullanımdan kalkan kayıt pasifleştirilir.** Geçmiş ölçümler ve OEE geçmişi kalır; pasif makinenin yeni mesajları reddedilir. Pasif kaydın kodu yeniden kullanılamaz.
+- **Yanlışlıkla eklenen kayıt kalıcı olarak silinebilir.** Bunun için kayıt önce pasifleştirilmelidir.
+  - Makine silinince ölçümleri, alarmları, anomali skorları ve OEE kayıtları da silinir. Dakikalık özet yenilenir, böylece kod yeniden kullanılabilir.
+  - En eski verisi 7 günden eski olan makine silinemez. Bu veriler raporlarda ve hat toplamlarında kullanılmış sayılır; 7 gün aynı zamanda sıkıştırma sınırıdır.
+  - Hat yalnızca kayıtlı makinesi (pasifler dahil) ve ortam istasyonu yoksa silinebilir.
+  - Silme işlemi değişiklik kaydında kalır.
 - Makine kodu `PRS-02` biçimindedir; MQTT konusundaki karşılığı `prs02` olur. Üretim makinesi için ideal çevrim süresi zorunludur. Makine üretim hattı ile yardımcı sistemler arasında taşınamaz, çünkü OEE geçmişi anlamsızlaşır.
 - **Hat sırası önemlidir:** hattın çıktısı en büyük sıradaki makinenin iyi adedidir (sapma 7).
 - Etkin makinesi olan hat pasifleştirilemez. Son etkin sistem yöneticisi pasifleştirilemez ve rolü düşürülemez.
@@ -225,6 +230,7 @@ Tüm uçlar (`/api/v1/health` dışında) oturum ister. Swagger'da önce `/api/v
 | POST | `/api/v1/auth/login`, `/logout`, `/password` · GET `/me` | Giriş, çıkış (belirteç iptal edilir), parola değiştirme (diğer oturumlar kapanır), oturumdaki kullanıcı |
 | GET/POST | `/api/v1/admin/machines` | Makine listesi (pasifler dahil) / yeni makine |
 | PUT/DELETE | `/api/v1/admin/machines/{id}` · POST `…/activate` | Güncelle / pasifleştir / yeniden etkinleştir |
+| DELETE | `/api/v1/admin/machines/{id}/purge`, `/api/v1/admin/lines/{id}/purge` | Pasif makineyi ya da hattı kalıcı olarak sil (yanlışlıkla eklenen kayıtlar için; koşullar yukarıda) |
 | GET/POST/PUT/DELETE | `/api/v1/admin/lines…` | Hatlar (aynı kalıp) |
 | GET/POST/PUT | `/api/v1/admin/users…` · POST `…/{id}/password` · GET `/admin/roles` | Kullanıcılar, parola sıfırlama, roller |
 | GET | `/api/v1/admin/audit?entity&entity_id` | Değişiklik kaydı |
@@ -383,7 +389,7 @@ Final raporunda "tasarım güncellemeleri" başlığıyla anlatılmalıdır.
 | 11 | — | Mosquitto'da `persistence true`, `max_queued_messages 500000`, kimlik doğrulama ve ACL; PUBACK yalnızca veritabanı yazımından sonra gönderilir | NFR-03 ve NFR-04. Varsayılan kuyruk (1000 mesaj) yalnızca ~83 sn kesintiyi kaldırır. Test: veri alma servisi 25 sn durduruldu, 10 akışın hiçbirinde kayıp olmadı. |
 | 12 | Vardiya saatleri (yerel) ile mesaj saati (UTC) arasındaki dönüşüm belirtilmemiş | Bütün dönüşümler `shifts.py`'de (`FABRIKA_TZ=Europe/Istanbul`) | |
 | 13 | 2 vardiya | İlk kurulumda `.env` dosyasındaki `VARDIYALAR`; varsayılan 3 vardiya (demo). Sonra Yönetim → Vardiya takvimi | Gece de veri görmek için. Rapordaki takvim için `08:00-16:00,16:00-24:00` yazılır ya da sekmeden yeni plan eklenir. |
-| 14 | Kullanıcı tablosu tanımlı, yönetim akışı yok | Silme yerine pasifleştirme, değişiklik kaydı (`audit_log`), ilk yöneticinin `.env` dosyasından oluşturulması | Silinen makine, geçmiş ölçümlerini ve OEE geçmişini anlamsız bırakır. Kimin neyi değiştirdiği izlenebilir olmalıdır. |
+| 14 | Kullanıcı tablosu tanımlı, yönetim akışı yok | Silme yerine pasifleştirme, değişiklik kaydı (`audit_log`), ilk yöneticinin `.env` dosyasından oluşturulması. Yanlışlıkla eklenen makine ve hat için kalıcı silme (yalnızca pasif ve 7 günden eski verisi olmayan kayıtlar) | Silinen makine, geçmiş ölçümlerini ve OEE geçmişini anlamsız bırakır. Kimin neyi değiştirdiği izlenebilir olmalıdır. |
 | 15 | Makine listesi sabit | Veritabanı tek kaynak; servisler kataloğu çalışırken yeniler (simülatör `kontrol/katalog` MQTT konusundan) | Yönetim sayfasından eklenen makine, yeniden başlatma gerektirmeden veri göndermeye başlar. |
 | 16 | AR-03 "yalnızca çalışırken" | Makine çalışmıyorken gelen örnekler yok sayılır: süre sıfırlanmaz, ilerlemez, alarm kapanmaz. Durum göndermeyen yardımcı sistemler sürekli çalışıyor kabul edilir | Beklemedeki motorun cos φ'si doğal olarak düşüktür (sapma 5). Kısa bir bekleme, süren bir kompanzasyon arızasını sıfırlamamalı. |
 | 17 | Üretim mesajı 5 sn'de bir | 5 sn'de bir ve durum değiştiği anda | Arıza en geç 5 sn sonra bilinirdi. H4 (5 sn) bu gecikmeyle tutturulamazdı. |

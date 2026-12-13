@@ -1,6 +1,7 @@
 """Yönetim uçları (Rapor §3.7 Yönetim sayfası, FR-10, FR-12): makineler, hatlar, kullanıcılar, değişiklik kaydı.
 
-Makine ve hatlar silinmez, pasifleştirilir (geçmiş telemetri korunur). Her değişiklik audit_log'a yazılır ve
+Makine ve hatlar önce pasifleştirilir (geçmiş telemetri korunur). Yanlışlıkla eklenen kayıtlar için pasif bir
+makine ya da hat kalıcı olarak da silinebilir (`.../purge`); 7 günden eski verisi olan makine silinmez. Her değişiklik audit_log'a yazılır ve
 katalog değişince 'kontrol/katalog' konusuna kalıcı MQTT mesajı yayınlanır (simülatör ve gerçek cihazlar için).
 """
 from __future__ import annotations
@@ -160,6 +161,55 @@ async def deactivate_machine(machine_id: str, user=Depends(require("makine_yonet
     return await _set_machine_active(machine_id, False, user)
 
 
+PURGE_MAX_AGE = "7 days"   # sıkıştırma politikasıyla aynı: daha eski veri raporlarda kullanılmış sayılır
+
+PURGE_MACHINE_SQL = (
+    "DELETE FROM telemetry WHERE machine_id = %(id)s",
+    "DELETE FROM anomaly_scores WHERE machine_id = %(id)s",
+    "DELETE FROM alarms WHERE machine_id = %(id)s",
+    "DELETE FROM kpi_current WHERE scope = 'makine' AND ref = %(id)s",
+    "DELETE FROM kpi_history WHERE scope = 'makine' AND ref = %(id)s",
+    "DELETE FROM machines WHERE id = %(id)s",
+)
+
+
+@router.delete("/machines/{machine_id}/purge")
+async def purge_machine(machine_id: str, user=Depends(require("makine_yonet"))):
+    """Pasif makineyi ölçümleri, alarmları ve KPI kayıtlarıyla birlikte kalıcı olarak siler.
+
+    Yalnızca yanlışlıkla eklenen kayıtlar içindir: makine önce pasifleştirilmiş olmalı ve en eski verisi
+    7 günden yeni olmalıdır. Daha eski geçmişi olan makine pasif kalır (raporlar ve hat toplamları değişmesin).
+    Değişiklik kaydı korunur.
+    """
+    machine_id = machine_id.upper()
+    async with pool.connection() as conn, conn.transaction():
+        before = await fetch_one(f"SELECT {MACHINE_COLS} FROM machines WHERE id = %s FOR UPDATE", (machine_id,), conn)
+        if before is None:
+            raise HTTPException(404, f"Makine bulunamadı: {machine_id}")
+        if before["is_active"]:
+            raise HTTPException(409, "Etkin makine silinemez; önce pasifleştirin")
+        data = await fetch_one(
+            f"""SELECT min(time) AS first, count(*) AS n, min(time) < now() - INTERVAL '{PURGE_MAX_AGE}' AS too_old
+                FROM telemetry WHERE machine_id = %s""", (machine_id,), conn)
+        if data["too_old"]:
+            raise HTTPException(409, "Makinenin 7 günden eski verisi var; raporlarda kullanıldığı için silinemez. "
+                                     "Pasif kalabilir")
+        for sql in PURGE_MACHINE_SQL:
+            await conn.execute(sql, {"id": machine_id})
+        await audit(conn, user, "sil", "makine", machine_id, before, {"silinen_olcum": data["n"]})
+    if data["first"] is not None:
+        # Dakikalık özetten de çıkar: aynı kodla yeniden eklenen makine eski veriyi görmesin.
+        try:
+            async with pool.connection() as conn:
+                await conn.execute(
+                    "CALL refresh_continuous_aggregate('telemetry_1m', time_bucket('1 minute', %s::timestamptz), "
+                    "time_bucket('1 minute', now()) + INTERVAL '2 minutes')", (data["first"],))
+        except psycopg.Error as exc:   # ham veri silindi; özet bir sonraki zamanlanmış yenilemede düzelir
+            log.warning("Dakikalık özet yenilenemedi (%s): %s", machine_id, exc)
+    log.info("Makine kalıcı olarak silindi: %s (%s ölçüm)", machine_id, data["n"])
+    return {"id": machine_id, "silinen_olcum": data["n"]}
+
+
 @router.post("/machines/{machine_id}/activate")
 async def activate_machine(machine_id: str, user=Depends(require("makine_yonet"))):
     return await _set_machine_active(machine_id, True, user)
@@ -223,6 +273,32 @@ async def deactivate_line(line_id: str, user=Depends(require("hat_yonet"))):
         await audit(conn, user, "pasiflestir", "hat", line_id, before, {**before, "is_active": False})
     await publish_catalog()
     return {**before, "is_active": False}
+
+
+@router.delete("/lines/{line_id}/purge")
+async def purge_line(line_id: str, user=Depends(require("hat_yonet"))):
+    """Pasif ve boş (makinesi ve ortam istasyonu olmayan) hattı kalıcı olarak siler."""
+    async with pool.connection() as conn, conn.transaction():
+        before = await fetch_one("SELECT id, name, is_production, is_active FROM lines WHERE id = %s FOR UPDATE",
+                                 (line_id,), conn)
+        if before is None:
+            raise HTTPException(404, f"Hat bulunamadı: {line_id}")
+        if before["is_active"]:
+            raise HTTPException(409, "Etkin hat silinemez; önce pasifleştirin")
+        used = await fetch_one(
+            """SELECT (SELECT count(*) FROM machines WHERE line_id = %(id)s) AS machines,
+                      (SELECT count(*) FROM ambient_stations WHERE line_id = %(id)s) AS stations""",
+            {"id": line_id}, conn)
+        if used["machines"]:
+            raise HTTPException(409, f"Hatta {used['machines']} makine kayıtlı (pasifler dahil); önce onları "
+                                     "başka hatta taşıyın ya da silin")
+        if used["stations"]:
+            raise HTTPException(409, f"Hatta {used['stations']} ortam istasyonu kayıtlı; hat silinemez")
+        await conn.execute("DELETE FROM kpi_current WHERE scope = 'hat' AND ref = %s", (line_id,))
+        await conn.execute("DELETE FROM kpi_history WHERE scope = 'hat' AND ref = %s", (line_id,))
+        await conn.execute("DELETE FROM lines WHERE id = %s", (line_id,))
+        await audit(conn, user, "sil", "hat", line_id, before, None)
+    return {"id": line_id}
 
 
 @router.post("/lines/{line_id}/activate")

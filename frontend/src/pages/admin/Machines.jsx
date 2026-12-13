@@ -96,6 +96,7 @@ export default function Machines({ canEdit }) {
   const { data: lines } = useApi('/api/v1/admin/lines')
   const [editing, setEditing] = useState(null)      // null | 'new' | makine
   const [confirm, setConfirm] = useState(null)
+  const [purging, setPurging] = useState(null)
   const [showInactive, setShowInactive] = useState(false)
   const lineName = useMemo(() => Object.fromEntries((lines || []).map((l) => [l.id, l.name])), [lines])
   const rows = (machines || []).filter((m) => showInactive || m.is_active)
@@ -132,14 +133,18 @@ export default function Machines({ canEdit }) {
                 {canEdit && m.is_active && <button className="link" onClick={() => setEditing(m)}>Düzenle</button>}
                 {canEdit && (m.is_active
                   ? <button className="link danger" onClick={() => setConfirm(m)}>Pasifleştir</button>
-                  : <button className="link" onClick={() => postJson(`/api/v1/admin/machines/${m.id}/activate`).then(reload).catch((e) => alert(e.message))}>Etkinleştir</button>)}
+                  : <>
+                      <button className="link" onClick={() => postJson(`/api/v1/admin/machines/${m.id}/activate`).then(reload).catch((e) => alert(e.message))}>Etkinleştir</button>
+                      <button className="link danger" onClick={() => setPurging(m)}>Kalıcı sil</button>
+                    </>)}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
       <p className="muted small">
-        Makineler silinmez, pasifleştirilir: geçmiş verisi korunur, yeni verisi kabul edilmez ve ekranlarda görünmez.
+        Kullanımdan kalkan makine pasifleştirilir: geçmiş verisi korunur, yeni verisi kabul edilmez ve ekranlarda görünmez.
+        Yanlışlıkla eklenen makine pasifleştirildikten sonra kalıcı olarak silinebilir (yalnızca 7 günden eski verisi yoksa).
         Değişiklikler birkaç saniye içinde simülatöre ve veri alma servisine yansır.
       </p>
 
@@ -154,6 +159,16 @@ export default function Machines({ canEdit }) {
           danger
           onConfirm={() => delJson(`/api/v1/admin/machines/${confirm.id}`).then(reload)}
           onClose={() => setConfirm(null)}
+        />
+      )}
+      {purging && (
+        <Confirm
+          title={`${purging.id} kalıcı olarak silinsin mi?`}
+          message={`${purging.name}, tüm ölçümleri, alarmları ve OEE kayıtlarıyla birlikte silinecek. Bu işlem geri alınamaz. Yalnızca yanlışlıkla eklenen makineler içindir; 7 günden eski verisi olan makine silinmez. Değişiklik kaydında iz kalır.`}
+          confirmLabel="Kalıcı olarak sil"
+          danger
+          onConfirm={() => delJson(`/api/v1/admin/machines/${purging.id}/purge`).then(reload)}
+          onClose={() => setPurging(null)}
         />
       )}
     </>

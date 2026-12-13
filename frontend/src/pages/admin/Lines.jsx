@@ -51,6 +51,7 @@ export default function Lines({ canEdit }) {
   const { data: lines, reload } = useApi('/api/v1/admin/lines')
   const [editing, setEditing] = useState(null)
   const [confirm, setConfirm] = useState(null)
+  const [purging, setPurging] = useState(null)
 
   return (
     <>
@@ -72,7 +73,10 @@ export default function Lines({ canEdit }) {
                 {canEdit && l.is_active && <button className="link" onClick={() => setEditing(l)}>Düzenle</button>}
                 {canEdit && (l.is_active
                   ? <button className="link danger" onClick={() => setConfirm(l)}>Pasifleştir</button>
-                  : <button className="link" onClick={() => postJson(`/api/v1/admin/lines/${l.id}/activate`).then(reload)}>Etkinleştir</button>)}
+                  : <>
+                      <button className="link" onClick={() => postJson(`/api/v1/admin/lines/${l.id}/activate`).then(reload).catch((e) => alert(e.message))}>Etkinleştir</button>
+                      <button className="link danger" onClick={() => setPurging(l)}>Kalıcı sil</button>
+                    </>)}
               </td>
             </tr>
           ))}
@@ -85,6 +89,13 @@ export default function Lines({ canEdit }) {
                  confirmLabel="Pasifleştir" danger
                  onConfirm={() => delJson(`/api/v1/admin/lines/${confirm.id}`).then(reload)}
                  onClose={() => setConfirm(null)} />
+      )}
+      {purging && (
+        <Confirm title={`${purging.name} kalıcı olarak silinsin mi?`}
+                 message="Hat ve OEE kayıtları silinecek. Bu işlem geri alınamaz. Hatta kayıtlı makine (pasifler dahil) varsa önce onları başka hatta taşıyın ya da silin."
+                 confirmLabel="Kalıcı olarak sil" danger
+                 onConfirm={() => delJson(`/api/v1/admin/lines/${purging.id}/purge`).then(reload)}
+                 onClose={() => setPurging(null)} />
       )}
     </>
   )

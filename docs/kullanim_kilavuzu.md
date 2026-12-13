@@ -165,8 +165,8 @@ Sekmeler role göre görünür. Her değişiklik, kimin neyi ne zaman değiştir
 
 | Sekme | Ne yapılır |
 |---|---|
-| **Makineler** | Makine ekleme ve düzenleme. Düzenlenebilen alanlar: kod, ad, hat, hattaki sıra, nominal güç, boşta güç oranı, ideal çevrim süresi. Pasifleştirilen makine ekranlardan ve hesaplardan çıkar, geçmiş verisi korunur. Yeni makine birkaç saniye içinde simülatörde ve veri alma servisinde tanınır |
-| **Hatlar** | Hat ekleme, yeniden adlandırma, pasifleştirme (yalnızca sistem yöneticisi) |
+| **Makineler** | Makine ekleme ve düzenleme. Düzenlenebilen alanlar: kod, ad, hat, hattaki sıra, nominal güç, boşta güç oranı, ideal çevrim süresi. Pasifleştirilen makine ekranlardan ve hesaplardan çıkar, geçmiş verisi korunur. Yanlışlıkla eklenen makine pasifleştirildikten sonra **Kalıcı sil** ile tüm verisiyle silinebilir; 7 günden eski verisi olan makine silinmez. Yeni makine birkaç saniye içinde simülatörde ve veri alma servisinde tanınır |
+| **Hatlar** | Hat ekleme, yeniden adlandırma, pasifleştirme (yalnızca sistem yöneticisi). Pasif ve boş (makinesi olmayan) hat **Kalıcı sil** ile silinebilir |
 | **Tarife** | Dilimlerin birim fiyatları (TL/kWh, vergiler dahil). Yeni fiyat girildiği andan itibaren geçerlidir; geçmiş maliyetler eski fiyatla kalır |
 | **Vardiya takvimi** | Vardiya saatleri ve hangi günler çalışıldığı. **Yeni plan** ileri bir tarihten geçerli olacak şekilde girilir; çakışan vardiyalar kabul edilmez. **Çalışılmayan gün** ile tatil eklenir. Takvim OEE'yi, raporları ve "vardiya içinde" alarmlarını belirler |
 | **Alarm kuralları** | Eşik, süre, önem ve kuralın etkin olup olmadığı. Değişiklik birkaç saniye içinde uygulanır |
