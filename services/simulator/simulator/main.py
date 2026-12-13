@@ -137,7 +137,7 @@ class Simulator:
         for sim in targets:
             o = sim.overrides
             if name == "normal":
-                o.clear()
+                sim.clear_scenarios(time.monotonic())
             elif name == "asiri_yuk":
                 o.overload_until = until
             elif name == "ariza":

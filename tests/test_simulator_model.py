@@ -68,6 +68,27 @@ def test_ariza_senaryosu_uretimi_durdurur():
     assert m.good + m.scrap == before
 
 
+def test_normal_senaryosu_zorunlu_ariza_ve_beklemeyi_hemen_bitirir():
+    for field, state in (("forced_fault_until", "ariza"), ("forced_wait_until", "beklemede")):
+        m = sim()
+        run(m, 10)
+        setattr(m.overrides, field, 1000.0)
+        run(m, 10, t0=10)
+        assert m.state == state
+        m.clear_scenarios(20.0)
+        run(m, 1, t0=20)
+        assert m.state == "calisiyor"
+
+
+def test_normal_senaryosu_kendiliginden_arizaya_dokunmaz():
+    m = sim()
+    run(m, 10)
+    m._set_state("ariza", 500.0)   # rastgele arıza (MTTR sonunda biter)
+    m.clear_scenarios(20.0)
+    run(m, 1, t0=20)
+    assert m.state == "ariza"
+
+
 def test_uretim_hizi_ideal_cevrime_yakin_ve_fire_orani():
     m = sim(seed=3)
     run(m, 8 * 3600)

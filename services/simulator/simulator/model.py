@@ -107,6 +107,19 @@ class MachineSim:
         self.state = state
         self.state_until = until
 
+    def clear_scenarios(self, now: float) -> None:
+        """'normal' senaryosu: süren senaryoları hemen bitirir.
+
+        Zorla başlatılan arıza ve bekleme, durumun bitiş zamanını da belirler; yalnızca
+        senaryo alanları silinirse makine o zamana kadar arızada ya da beklemede kalır.
+        Kendiliğinden (rastgele) oluşan arıza ve beklemeye dokunulmaz.
+        """
+        o = self.overrides
+        forced = {"ariza": o.forced_fault_until, "beklemede": o.forced_wait_until}
+        if self.state in forced and forced[self.state] > now and self.state_until == forced[self.state]:
+            self.state_until = now
+        o.clear()
+
     def update_state(self, now: float, dt: float, in_shift: bool) -> None:
         o = self.overrides
         if not self.spec.is_production:
