@@ -26,7 +26,7 @@ export function hm(t) {
   return new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
 }
 
-export const LINE_COLORS = { hat1: '#2f6fb0', hat2: '#d9822b', yardimci: '#7a8796' }
+export const LINE_COLORS = { hat1: 'var(--m1)', hat2: 'var(--m5)', yardimci: 'var(--m10)' }
 
 export const SEVERITY = {
   kritik: { label: 'Kritik', color: 'var(--bad)', rank: 0 },
@@ -59,4 +59,11 @@ export function tl(value) {
   return tlFmt.format(value)
 }
 
-export const PERIOD_COLORS = { gunduz: '#e0a526', puant: '#d64545', gece: '#3d5a80' }
+export const SCENARIOS = {
+  asiri_yuk: 'Aşırı yük', ariza: 'Arıza', dusuk_guc_faktoru: 'Düşük güç faktörü', uzun_bekleme: 'Uzun bekleme',
+  veri_kaybi: 'Veri kaybı', bakim: 'Planlı bakım', bozuk_mesaj: 'Bozuk mesaj', normal: 'Normale dön',
+}
+
+export const PERIODS = { gunduz: 'Gündüz', puant: 'Puant', gece: 'Gece' }
+
+export const PERIOD_COLORS = { gunduz: 'var(--warn)', puant: 'var(--bad)', gece: 'var(--maint)' }

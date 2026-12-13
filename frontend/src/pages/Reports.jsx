@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ApiError, getJson, useApi } from '../api.js'
-import { Card, Field, Kpi } from '../components/ui.jsx'
+import { Card, Field, Kpi, paletteAt } from '../components/ui.jsx'
 import { duration, num, pct, tl } from '../format.js'
 
-/** FR-11: geçmiş veri, tarih aralığı ve çözünürlük seçilerek sorgulanır; rapor CSV veya PDF indirilir. */
+/** FR-11: geçmiş veri, tarih aralığı ve çözünürlük seçilerek sorgulanır; rapor Excel veya PDF olarak indirilir. */
 
 const pad = (n) => String(n).padStart(2, '0')
 const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -75,7 +75,7 @@ function ReportTable({ table, limit }) {
         </div>
       )}
       {table.total > rows.length && (
-        <div className="muted small">İlk {rows.length} satır gösteriliyor; tüm {table.total} satır CSV dosyasındadır.</div>
+        <div className="muted small">İlk {rows.length} satır gösteriliyor; tüm {table.total} satır Excel dosyasındadır.</div>
       )}
       {table.note && <div className="muted small">{table.note}</div>}
     </Card>
@@ -108,7 +108,6 @@ export default function Reports() {
   const [resolution, setResolution] = useState('')
   const [[fromDate, toDate], setDates] = useState(() => presetRange('bugun').map(isoDate))
   const [machine, setMachine] = useState('')
-  const [csvFormat, setCsvFormat] = useState('excel')
   const [report, setReport] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(null)
@@ -139,7 +138,6 @@ export default function Reports() {
     const q = new URLSearchParams({ from: range.from.toISOString(), to: range.to.toISOString(), bicim: format })
     if (resolution) q.set('cozunurluk', resolution)
     if (machine && spec?.machine_filter) q.set('makine', machine)
-    if (format === 'csv') q.set('csv_bicimi', csvFormat)
     return `/api/v1/reports/${kind}?${q}`
   }
 
@@ -205,12 +203,6 @@ export default function Reports() {
               </select>
             </Field>
           )}
-          <Field label="CSV biçimi" hint={csvFormat === 'excel' ? '; ayraç, ondalık virgül' : ', ayraç, ondalık nokta'}>
-            <select value={csvFormat} onChange={(e) => setCsvFormat(e.target.value)}>
-              <option value="excel">Excel (Türkçe)</option>
-              <option value="standart">Standart</option>
-            </select>
-          </Field>
         </div>
 
         {(problem || error) && <div className="form-error">{problem || error}</div>}
@@ -218,14 +210,14 @@ export default function Reports() {
           <button className="btn primary" disabled={!!problem || !!busy || !spec} onClick={() => run('json')}>
             {busy === 'json' ? 'Sorgulanıyor…' : 'Sorgula'}
           </button>
-          <button className="btn" disabled={!!problem || !!busy || !spec} onClick={() => run('csv')}>
-            {busy === 'csv' ? 'Hazırlanıyor…' : 'CSV indir'}
+          <button className="btn" disabled={!!problem || !!busy || !spec} onClick={() => run('xlsx')}>
+            {busy === 'xlsx' ? 'Hazırlanıyor…' : 'Excel indir'}
           </button>
           <button className="btn" disabled={!!problem || !!busy || !spec} onClick={() => run('pdf')}>
             {busy === 'pdf' ? 'Hazırlanıyor…' : 'PDF indir'}
           </button>
           <span className="muted small">
-            CSV ayrıntı tablosunu (her satır bir kayıt), PDF özet göstergeleri, grafiği ve tabloları içerir.
+            Excel özet ve ayrıntı (her satır bir kayıt) sayfalarını, PDF özet göstergeleri, grafiği ve tabloları içerir.
           </span>
         </div>
       </Card>
@@ -241,7 +233,7 @@ export default function Reports() {
             </span>
           </div>
           <div className="kpis">
-            {report.kpis.map((k) => <Kpi key={k.label} label={k.label} value={k.value} />)}
+            {report.kpis.map((k, i) => <Kpi key={k.label} label={k.label} value={k.value} color={paletteAt(i)} />)}
           </div>
           {report.notes.map((n) => <div key={n} className="muted small">{n}</div>)}
           {chart?.length > 0 && (
@@ -250,10 +242,10 @@ export default function Reports() {
                 <ResponsiveContainer width="100%" height={240}>
                   <BarChart data={chart} margin={{ top: 8, right: 16, left: 8, bottom: 0 }}>
                     <CartesianGrid stroke="var(--grid)" vertical={false} />
-                    <XAxis dataKey="l" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} width={60} tickFormatter={(v) => num(v, 0)} />
+                    <XAxis dataKey="l" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11 }} width={60} tickFormatter={(v) => num(v, 0)} axisLine={false} tickLine={false} />
                     <Tooltip formatter={(v) => [`${num(v, 1)} ${report.chart.unit}`, '']} separator="" />
-                    <Bar dataKey="v" fill="var(--accent)" maxBarSize={56} isAnimationActive={false} />
+                    <Bar dataKey="v" fill="var(--accent)" maxBarSize={34} radius={[6, 6, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

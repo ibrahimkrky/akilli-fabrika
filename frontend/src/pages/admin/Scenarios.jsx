@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { postJson, useApi } from '../../api.js'
 import { Confirm } from '../../components/ui.jsx'
-
-const NAMES = {
-  asiri_yuk: 'Aşırı yük', ariza: 'Arıza', dusuk_guc_faktoru: 'Düşük güç faktörü', uzun_bekleme: 'Uzun bekleme',
-  veri_kaybi: 'Veri kaybı', bakim: 'Planlı bakım', bozuk_mesaj: 'Bozuk mesaj', normal: 'Normale dön',
-}
+import { SCENARIOS as NAMES } from '../../format.js'
 
 function durationText(s) {
   if (s == null) return ''
@@ -124,7 +120,7 @@ export default function Scenarios({ canRun }) {
                 <td>{new Date(h.time).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'medium' })}</td>
                 <td>{NAMES[h.entity_id] || h.entity_id}</td>
                 <td>{h.after?.makine}</td>
-                <td className="r">{h.after?.sure_s ? durationText(h.after.sure_s) : '–'}</td>
+                <td className="r">{h.after?.sure_s ? durationText(h.after.sure_s) : 'Varsayılan'}</td>
                 <td>{h.user_name}</td>
               </tr>
             ))}

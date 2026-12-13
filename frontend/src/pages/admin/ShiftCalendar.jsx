@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { delJson, postJson, useApi } from '../../api.js'
 import { Confirm, Field, Modal } from '../../components/ui.jsx'
+import { useNotify } from '../../notify.jsx'
 
 const DAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
 const DAY_NAMES = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
-const COLORS = ['#3b82c4', '#e0913a', '#6b5bb5', '#3a9e78', '#c4563b', '#8a8f2e']
+const COLORS = ['var(--maint)', 'var(--warn)', 'var(--pink)', 'var(--accent)', 'var(--bad)', 'var(--purple)']
 const STATUS = { gecerli: ['Geçerli', 'on'], planli: ['Planlı', 'on'], gecmis: ['Geçmiş', 'off'] }
 
 const minutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
@@ -184,7 +185,8 @@ export default function ShiftCalendar({ canEdit }) {
   const versions = data?.versions || []
   const current = versions.find((v) => v.status === 'gecerli')
   const planned = versions.filter((v) => v.status === 'planli').at(-1)   // en yakın planlı sürüm
-  const done = () => { setModal(null); reload() }
+  const notify = useNotify()
+  const done = () => { setModal(null); reload(); notify.ok('Vardiya takvimi güncellendi') }
   const upcomingHolidays = (data?.holidays || []).filter((h) => h.day >= data.today)
 
   return (
@@ -272,13 +274,15 @@ export default function ShiftCalendar({ canEdit }) {
         <Confirm title="Planlı sürümü sil" danger confirmLabel="Sil"
                  message={`${dateTr(deleting.version.valid_from)} tarihinden geçerli plan silinsin mi? O tarihten sonra bir önceki plan geçerli kalır.`}
                  onClose={() => setDeleting(null)}
-                 onConfirm={async () => { await delJson(`/api/v1/shifts/calendar/${deleting.version.id}`); setDeleting(null); reload() }} />
+                 onConfirm={async () => { await delJson(`/api/v1/shifts/calendar/${deleting.version.id}`); setDeleting(null); reload() }}
+                 done="Planlı sürüm silindi" />
       )}
       {deleting?.holiday && (
         <Confirm title="Çalışılmayan günü sil" danger confirmLabel="Sil"
                  message={`${dateTr(deleting.holiday.day)} (${deleting.holiday.name}) yeniden çalışma günü olsun mu?`}
                  onClose={() => setDeleting(null)}
-                 onConfirm={async () => { await delJson(`/api/v1/shifts/holidays/${deleting.holiday.day}`); setDeleting(null); reload() }} />
+                 onConfirm={async () => { await delJson(`/api/v1/shifts/holidays/${deleting.holiday.day}`); setDeleting(null); reload() }}
+                 done="Çalışılmayan gün silindi" />
       )}
     </>
   )

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { delJson, postJson, putJson, useApi } from '../../api.js'
 import { num } from '../../format.js'
 import { Confirm, Field, Modal } from '../../components/ui.jsx'
+import { useNotify } from '../../notify.jsx'
 
 const EMPTY = { id: '', name: '', line_id: '', nominal_kw: '', idle_ratio: 30, ideal_cycle_s: '', line_order: '' }
 
@@ -93,6 +94,10 @@ function MachineForm({ machine, lines, onClose, onSaved }) {
 
 export default function Machines({ canEdit }) {
   const { data: machines, reload } = useApi('/api/v1/admin/machines')
+  const notify = useNotify()
+  const activate = (m) => postJson(`/api/v1/admin/machines/${m.id}/activate`)
+    .then(() => { reload(); notify.ok(`${m.id} yeniden etkinleştirildi`) })
+    .catch((e) => notify.error(`${m.id} etkinleştirilemedi: ${e.message}`))
   const { data: lines } = useApi('/api/v1/admin/lines')
   const [editing, setEditing] = useState(null)      // null | 'new' | makine
   const [confirm, setConfirm] = useState(null)
@@ -132,9 +137,9 @@ export default function Machines({ canEdit }) {
               <td className="r actions">
                 {canEdit && m.is_active && <button className="link" onClick={() => setEditing(m)}>Düzenle</button>}
                 {canEdit && (m.is_active
-                  ? <button className="link danger" onClick={() => setConfirm(m)}>Pasifleştir</button>
+                  ? <button className="link warn" onClick={() => setConfirm(m)}>Pasifleştir</button>
                   : <>
-                      <button className="link" onClick={() => postJson(`/api/v1/admin/machines/${m.id}/activate`).then(reload).catch((e) => alert(e.message))}>Etkinleştir</button>
+                      <button className="link ok" onClick={() => activate(m)}>Etkinleştir</button>
                       <button className="link danger" onClick={() => setPurging(m)}>Kalıcı sil</button>
                     </>)}
               </td>
@@ -149,7 +154,8 @@ export default function Machines({ canEdit }) {
       </p>
 
       {editing && lines && (
-        <MachineForm machine={editing === 'new' ? null : editing} lines={lines} onClose={() => setEditing(null)} onSaved={reload} />
+        <MachineForm machine={editing === 'new' ? null : editing} lines={lines} onClose={() => setEditing(null)}
+                     onSaved={() => { reload(); notify.ok(editing === 'new' ? 'Makine eklendi' : `${editing.id} güncellendi`) }} />
       )}
       {confirm && (
         <Confirm
@@ -158,6 +164,7 @@ export default function Machines({ canEdit }) {
           confirmLabel="Pasifleştir"
           danger
           onConfirm={() => delJson(`/api/v1/admin/machines/${confirm.id}`).then(reload)}
+          done={`${confirm.id} pasifleştirildi`}
           onClose={() => setConfirm(null)}
         />
       )}
@@ -168,6 +175,7 @@ export default function Machines({ canEdit }) {
           confirmLabel="Kalıcı olarak sil"
           danger
           onConfirm={() => delJson(`/api/v1/admin/machines/${purging.id}/purge`).then(reload)}
+          done={`${purging.id} kalıcı olarak silindi`}
           onClose={() => setPurging(null)}
         />
       )}

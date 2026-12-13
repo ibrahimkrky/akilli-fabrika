@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../auth.jsx'
+import { ThemeToggle } from '../theme.jsx'
 
 export default function Login() {
   const { login } = useAuth()
@@ -23,6 +24,7 @@ export default function Login() {
 
   return (
     <div className="login">
+      <ThemeToggle className="login-theme" />
       <form className="login-card" onSubmit={submit}>
         <div className="brand">
           <div className="brand-mark">AF</div>

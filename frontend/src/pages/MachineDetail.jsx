@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useApi } from '../api.js'
 import { useLive } from '../live.js'
-import { STATUS, clock, dateTime, duration, hm, num, pct } from '../format.js'
+import { STATUS, clock, dateTime, duration, hm, num } from '../format.js'
 import { SeverityPill, useAlarms } from '../alarms.jsx'
-import { Bar, Card, Kpi, StatusBadge, mergeLive } from '../components/ui.jsx'
+import { areaGradient, Bar, Card, Gauge, Kpi, KpiGroup, StatusBadge, Tabs, mergeLive, oeeColor } from '../components/ui.jsx'
 
 const RANGES = [
   { key: '15m', label: '15 dk', ms: 15 * 60e3 },
@@ -13,6 +13,8 @@ const RANGES = [
   { key: '8h', label: '8 saat', ms: 8 * 3600e3 },
   { key: '24h', label: '24 saat', ms: 24 * 3600e3 },
 ]
+
+const RESOLUTION = { ham: 'Saniyelik ölçümler', '1 dk': 'Dakikalık ortalama ve en yüksek', '1 sa': 'Saatlik ortalama ve en yüksek' }
 
 function StatusTimeline({ points, from, to }) {
   if (!points?.length) return <div className="muted">Üretim verisi yok</div>
@@ -55,8 +57,8 @@ function AnomalyCard({ data }) {
     }>
       <p className="muted small">
         Son dakikanın ortalama gücü, makinenin aynı durumdaki (çalışıyor / beklemede) son 2 saatiyle karşılaştırılır.
-        ±1: son 2 saatteki dakikaların %80'inin kaldığı aralığın sınırı. Skor ±{num(th, 1)} dışına çıkınca olağan dışı işaretlenir.
-        Alarm üretmez; kural tabanlı alarmları tamamlayan deneysel bir göstergedir (FR-13).
+        Skor 0'a yakınsa güç her zamanki gibidir; ±1, son 2 saatteki dakikaların çoğunun (%80) kaldığı sınırdır.
+        Skor ±{num(th, 1)} dışına çıkınca olağan dışı işaretlenir. Alarm üretmez; alarmları tamamlayan deneysel bir göstergedir.
         {last?.median_kw != null && <> Son değer: {num(last.power_kw, 1)} kW; {STATE_LABEL[last.state] || ''} olağan düzey {num(last.median_kw, 1)} kW.</>}
       </p>
       {pts.length > 0 ? (
@@ -126,56 +128,56 @@ export default function MachineDetail() {
         {m.is_production && <StatusBadge status={m.status} />}
       </div>
 
-      <div className="kpis">
-        <Kpi label="Anlık güç" value={num(m.active_power, 1)} unit="kW" sub={`Nominal ${num(m.nominal_kw, 1)} kW`} />
-        <Kpi label="Güç faktörü" value={num(m.power_factor, 2)} sub="cos φ" />
-        <Kpi label="Vardiya enerjisi" value={num(m.shift_energy_kwh, 1)} unit="kWh" />
-        {m.is_production && <Kpi label="Birim enerji" value={num(m.kwh_per_unit, 3)} unit="kWh/adet" />}
-        {m.is_production && <Kpi label="Son çevrim" value={num(m.cycle_time, 1)} unit="sn" sub={`İdeal ${num(m.ideal_cycle_s, 0)} sn`} />}
-      </div>
+      <KpiGroup title="Anlık durum" sub="Canlı ölçümler ve güncel vardiya">
+        <Kpi icon="bolt" color="var(--warn)" label="Anlık güç" value={num(m.active_power, 1)} unit="kW" sub={`Nominal ${num(m.nominal_kw, 1)} kW`} />
+        <Kpi icon="pf" color={m.power_factor != null && m.power_factor < 0.85 ? 'var(--bad)' : 'var(--accent)'}
+             label="Güç faktörü" value={num(m.power_factor, 2)} sub="Alarm sınırı 0,85" />
+        <Kpi icon="battery" color="var(--maint)" label="Vardiya enerjisi" value={num(m.shift_energy_kwh, 1)} unit="kWh" sub="Güncel vardiya" />
+        {m.is_production && <Kpi icon="box" color="var(--pink)" label="Birim enerji" value={num(m.kwh_per_unit, 3)} unit="kWh/adet" sub="İyi ürün başına" />}
+        {m.is_production && <Kpi icon="cycle" color="var(--accent)" label="Son çevrim" value={num(m.cycle_time, 1)} unit="sn" sub={`İdeal ${num(m.ideal_cycle_s, 0)} sn`} />}
+      </KpiGroup>
 
-      <Card title="Güç tüketimi" right={
-        <div className="tabs">
-          {RANGES.map((r) => (
-            <button key={r.key} className={r.key === range.key ? 'active' : ''} onClick={() => setRange(r)}>{r.label}</button>
-          ))}
-        </div>
-      }>
+      <Card title="Güç tüketimi" sub={range.key === '15m' ? 'Saniyelik ölçümler, canlı' : (RESOLUTION[tel?.resolution] || 'Ortalama değerler')}
+            right={<Tabs items={RANGES} value={range.key} onChange={(k) => setRange(RANGES.find((r) => r.key === k))} />}>
         <div className="chart">
           <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={series} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+            <AreaChart data={series} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+              {areaGradient('gMachine')}
               <CartesianGrid stroke="var(--grid)" vertical={false} />
-              <XAxis dataKey="t" type="number" domain={['dataMin', 'dataMax']} tickFormatter={range.ms > 3600e3 ? hm : clock}
+              <XAxis dataKey="t" type="number" domain={['dataMin', 'dataMax']} tickFormatter={range.ms > 3600e3 ? hm : clock} axisLine={false} tickLine={false}
                      tick={{ fontSize: 11 }} minTickGap={60} />
-              <YAxis unit=" kW" tick={{ fontSize: 11 }} width={60} domain={[0, (max) => Math.max(max, m.nominal_kw * 1.25)]} />
+              <YAxis tickFormatter={(v) => `${num(v, 0)} kW`} tick={{ fontSize: 11 }} width={60} axisLine={false} tickLine={false} domain={[0, (max) => Math.max(max, m.nominal_kw * 1.25)]} />
               <Tooltip labelFormatter={clock} formatter={(v, n) => [`${num(v, 2)} kW`, n === 'max' ? 'En yüksek' : 'Güç']} />
               <ReferenceLine y={m.nominal_kw} stroke="var(--muted)" strokeDasharray="4 4" label={{ value: 'Nominal', fontSize: 11, fill: 'var(--muted)', position: 'insideTopRight' }} />
-              {(!ar01 || ar01.enabled) && <ReferenceLine y={m.nominal_kw * (ar01?.open_threshold ?? 1.15)} stroke="var(--bad)" strokeDasharray="4 4" label={{ value: `%${Math.round((ar01?.open_threshold ?? 1.15) * 100)} (AR-01)`, fontSize: 11, fill: 'var(--bad)', position: 'insideTopRight' }} />}
-              <Line type="monotone" dataKey="kw" stroke="var(--accent)" strokeWidth={2} dot={false} isAnimationActive={false} />
-              {range.key !== '15m' && <Line type="monotone" dataKey="max" stroke="var(--accent)" strokeOpacity={0.35} dot={false} isAnimationActive={false} />}
-            </LineChart>
+              {(!ar01 || ar01.enabled) && <ReferenceLine y={m.nominal_kw * (ar01?.open_threshold ?? 1.15)} stroke="var(--bad)" strokeDasharray="4 4" label={{ value: `Yüksek güç sınırı %${Math.round((ar01?.open_threshold ?? 1.15) * 100)}`, fontSize: 11, fill: 'var(--bad)', position: 'insideTopRight' }} />}
+              {range.key !== '15m' && <Line type="monotone" dataKey="max" stroke="var(--pink)" strokeOpacity={0.6} strokeDasharray="3 3" dot={false} isAnimationActive={false} />}
+              <Area type="monotone" dataKey="kw" stroke="var(--accent)" fill="url(#gMachine)" strokeWidth={2} dot={false} isAnimationActive={false} />
+            </AreaChart>
           </ResponsiveContainer>
         </div>
-        <div className="muted small">Çözünürlük: {range.key === '15m' ? 'ham (1 sn) + canlı' : tel?.resolution}</div>
       </Card>
 
       <AnomalyCard data={anomaly} />
 
       {m.is_production && (
         <div className="grid2">
-          <Card title="OEE (güncel vardiya)" right={<b className="big">{pct(m.oee)}</b>}>
-            <Bar label="Kullanılabilirlik (A)" value={m.availability} />
-            <Bar label="Performans (P)" value={m.performance} />
-            <Bar label="Kalite (Q)" value={m.quality} />
-            <div className="muted small">İyi {num(m.good_parts, 0)} · Fire {num(m.scrap_parts, 0)} adet</div>
+          <Card title="OEE" sub={`Güncel vardiya · iyi ${num(m.good_parts, 0)}, fire ${num(m.scrap_parts, 0)} adet`}>
+            <div className="oee-split">
+              <Gauge value={m.oee} color={oeeColor(m.oee)} />
+              <div>
+                <Bar label="Kullanılabilirlik (A)" value={m.availability} color="var(--accent)" />
+                <Bar label="Performans (P)" value={m.performance} color="var(--warn)" />
+                <Bar label="Kalite (Q)" value={m.quality} color="var(--maint)" />
+              </div>
+            </div>
           </Card>
-          <Card title="Durum geçmişi" right={<span className="muted">son 1 saat</span>}>
+          <Card title="Durum geçmişi" sub="Son 1 saat">
             <StatusTimeline points={prod?.points} from={tick - 3600e3} to={tick} />
           </Card>
         </div>
       )}
 
-      <Card title="Alarmlar" right={<span className="muted">son 7 gün</span>}>
+      <Card title="Alarmlar" sub="Son 7 gün">
         {alarms && !alarms.length && <p className="empty">Bu makinede son 7 günde alarm yok.</p>}
         {alarms?.length > 0 && (
           <table className="table">

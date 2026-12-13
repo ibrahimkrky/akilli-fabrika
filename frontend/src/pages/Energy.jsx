@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { useApi } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { LINE_COLORS, PERIOD_COLORS, hm, num, tl } from '../format.js'
-import { Card, Kpi } from '../components/ui.jsx'
+import { Card, Kpi, KpiGroup, PctPill, ShareBar, Tabs, paletteAt, rank } from '../components/ui.jsx'
 
 /** Zaman aralıkları yerel saate göre (fabrika saat dilimi ile tarayıcı aynı varsayılır) */
 function rangeOf(key) {
@@ -22,17 +22,7 @@ const RANGES = [
 ]
 const GROUPS = [{ key: 'hat', label: 'Hat' }, { key: 'makine', label: 'Makine' }, { key: 'dilim', label: 'Tarife dilimi' }]
 const METRICS = [{ key: 'energy_kwh', label: 'kWh' }, { key: 'cost', label: 'TL' }]
-const MACHINE_COLORS = ['#2f6fb0', '#5b8fd1', '#8fb4e3', '#1e4f80', '#d9822b', '#eda35c', '#f3c38f', '#a85f15', '#7a8796', '#aab4bf']
-
-function Tabs({ items, value, onChange }) {
-  return (
-    <div className="tabs">
-      {items.map((i) => (
-        <button key={i.key} className={i.key === value ? 'active' : ''} onClick={() => onChange(i.key)}>{i.label}</button>
-      ))}
-    </div>
-  )
-}
+const MACHINE_COLORS = Array.from({ length: 10 }, (_, i) => `var(--m${i + 1})`)
 
 export default function Energy() {
   const { can } = useAuth()
@@ -74,7 +64,9 @@ export default function Energy() {
   }, [data, group, metric, machineInfo, machines])
 
   const t = data?.totals
-  const color = (k, i) => (group === 'hat' ? LINE_COLORS[k] || '#9aa4b1' : group === 'dilim' ? PERIOD_COLORS[k] || '#9aa4b1'
+  // Pay çubukları en çok tüketen makineye göre ölçeklenir (tasarımdaki gibi en uzun çubuk tam dolu)
+  const maxEnergy = Math.max(0, ...Object.values(byMachine).map((v) => v.energy))
+  const color = (k, i) => (group === 'hat' ? LINE_COLORS[k] || 'var(--passive)' : group === 'dilim' ? PERIOD_COLORS[k] || 'var(--off)'
     : MACHINE_COLORS[i % MACHINE_COLORS.length])
   const label = (k) => (group === 'hat' ? lineNames[k] || (k === 'diger' ? 'Pasif makineler' : k) : group === 'dilim' ? periodNames[k] || k : k)
   const fmt = (v) => (metric === 'cost' ? tl(v) : `${num(v, 2)} kWh`)
@@ -101,25 +93,28 @@ export default function Energy() {
         </div>
       )}
 
-      <div className="kpis">
-        <Kpi label="Toplam enerji" value={num(t?.energy_kwh, 1)} unit="kWh" sub={RANGES.find((r) => r.key === rangeKey).label} />
+      <KpiGroup title="Enerji özeti" sub={`${RANGES.find((r) => r.key === rangeKey).label} · tarife dilimlerine göre`}>
+        <Kpi icon="battery" color="var(--accent)" label="Toplam enerji" value={num(t?.energy_kwh, 1)} unit="kWh"
+             sub={RANGES.find((r) => r.key === rangeKey).label} />
         {t && !t.energy_kwh ? (
-          <Kpi label="Toplam maliyet" value={tl(0)} sub="Bu aralıkta tüketim yok" tone="muted" />
+          <Kpi icon="coin" color="var(--maint)" label="Toplam maliyet" value={tl(0)} sub="Bu aralıkta tüketim yok" tone="muted" />
         ) : (
-          <Kpi label="Toplam maliyet" value={tl(t?.cost)} sub={t?.avg_price ? `Ortalama ${tl(t.avg_price)} / kWh` : 'Fiyat tanımlı değil'}
+          <Kpi icon="coin" color="var(--maint)" label="Toplam maliyet" value={tl(t?.cost)}
+               sub={t?.avg_price ? `Ortalama ${tl(t.avg_price)} / kWh` : 'Fiyat tanımlı değil'}
                tone={t?.cost == null ? 'muted' : ''} />
         )}
         {['gunduz', 'puant', 'gece'].map((p) => {
           const v = data?.by_period?.[p]
           const price = tariff?.periods?.find((x) => x.id === p)
           return (
-            <Kpi key={p} label={`${periodNames[p] || p} (${price ? `${price.start_local.slice(0, 5)}–${price.end_local.slice(0, 5)}` : ''})`}
+            <Kpi key={p} icon="bolt" color={PERIOD_COLORS[p]}
+                 label={`${periodNames[p] || p} (${price ? `${price.start_local.slice(0, 5)}–${price.end_local.slice(0, 5)}` : ''})`}
                  value={tl(v?.cost)} sub={`${num(v?.energy_kwh, 1)} kWh · ${price?.price ? `${tl(price.price)}/kWh` : 'fiyat yok'}`} />
           )
         })}
-      </div>
+      </KpiGroup>
 
-      <Card title={range.bucket === 'gun' ? 'Günlük tüketim' : 'Saatlik tüketim'} right={
+      <Card title={range.bucket === 'gun' ? 'Günlük tüketim' : 'Saatlik tüketim'} sub={GROUPS.find((g) => g.key === group)?.label + ' kırılımında'} right={
         <div className="filters">
           <Tabs items={GROUPS} value={group} onChange={setGroup} />
           <Tabs items={METRICS} value={metric} onChange={setMetric} />
@@ -129,13 +124,14 @@ export default function Energy() {
           <ResponsiveContainer width="100%" height={320}>
             <BarChart data={rows} margin={{ top: 8, right: 16, left: 8, bottom: 0 }}>
               <CartesianGrid stroke="var(--grid)" vertical={false} />
-              <XAxis dataKey="t" tickFormatter={tick} tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} width={78}
+              <XAxis dataKey="t" tickFormatter={tick} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 11 }} width={78} axisLine={false} tickLine={false}
                      tickFormatter={(v) => (metric === 'cost' ? `₺${num(v, 0)}` : `${num(v, 0)} kWh`)} />
               <Tooltip labelFormatter={(ts) => (range.bucket === 'gun' ? new Date(ts).toLocaleDateString('tr-TR') : `${hm(ts)} saati`)}
                        formatter={(v, n) => [fmt(v), label(n)]} />
-              <Legend formatter={label} />
-              {keys.map((k, i) => <Bar key={k} dataKey={k} stackId="e" fill={color(k, i)} isAnimationActive={false} />)}
+              <Legend formatter={label} iconType="circle" iconSize={8} />
+              {keys.map((k, i) => <Bar key={k} dataKey={k} stackId="e" fill={color(k, i)} maxBarSize={34} isAnimationActive={false}
+                                       radius={i === keys.length - 1 ? [6, 6, 0, 0] : 0} />)}
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -144,21 +140,24 @@ export default function Energy() {
         </div>
       </Card>
 
-      <Card title="Makine bazında dağılım">
+      <Card title="Makine bazında dağılım" sub="En çok tüketenden aza">
         <table className="table">
           <thead>
-            <tr><th>Makine</th><th>Hat</th><th className="r">Enerji (kWh)</th><th className="r">Maliyet</th><th className="r">Pay</th></tr>
+            <tr><th>#</th><th>Makine</th><th>Hat</th><th style={{ width: '22%' }}>Tüketim payı</th>
+              <th className="r">Enerji (kWh)</th><th className="r">Maliyet</th><th className="r">Pay</th></tr>
           </thead>
           <tbody>
             {Object.entries(byMachine)
               .sort((a, b) => b[1].energy - a[1].energy)
-              .map(([id, v]) => (
+              .map(([id, v], i) => (
                 <tr key={id}>
+                  <td className="rank">{rank(i)}</td>
                   <td><Link to={`/makine/${id}`}><b>{id}</b></Link> {machineInfo[id]?.name || <span className="muted">(pasif)</span>}</td>
                   <td>{machineInfo[id]?.line_name || '–'}</td>
+                  <td><ShareBar value={maxEnergy ? v.energy / maxEnergy : 0} color={paletteAt(i)} /></td>
                   <td className="r">{num(v.energy, 2)}</td>
                   <td className="r">{v.energy - v.unpriced > 0 ? tl(v.cost) : '–'}</td>
-                  <td className="r">{t?.energy_kwh ? `%${num((v.energy / t.energy_kwh) * 100, 1)}` : '–'}</td>
+                  <td className="r"><PctPill value={t?.energy_kwh ? v.energy / t.energy_kwh : null} color={paletteAt(i)} digits={1} /></td>
                 </tr>
               ))}
           </tbody>

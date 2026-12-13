@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { delJson, postJson, putJson, useApi } from '../../api.js'
 import { Confirm, Field, Modal } from '../../components/ui.jsx'
-import { PERIOD_COLORS, dateTime, tl } from '../../format.js'
+import { useNotify } from '../../notify.jsx'
+import { PERIOD_COLORS, tl } from '../../format.js'
+
+const when = (t) => new Date(t).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })
 
 const hhmm = (t) => (t ? t.slice(0, 5) : '')
 
@@ -122,12 +125,13 @@ export default function Tariff() {
   const periods = data?.periods || []
   const names = Object.fromEntries(periods.map((p) => [p.id, p.name]))
   const now = Date.now()
-  const done = () => { setModal(null); reload() }
+  const notify = useNotify()
+  const done = () => { setModal(null); reload(); notify.ok('Tarife güncellendi') }
 
   return (
     <>
       <div className="toolbar">
-        <span className="muted small">Birim fiyatlar Türk lirası / kWh (vergiler dahil tutarı girin). Saat dilimi: {data?.timezone}</span>
+        <span className="muted small">Birim fiyatlar Türk lirası / kWh (vergiler dahil tutarı girin). Saatler Türkiye saatine göredir.</span>
         <div className="filters">
           <button className="btn" onClick={() => setModal('periods')} disabled={!data}>Dilim saatleri</button>
           <button className="btn primary" onClick={() => setModal('price')} disabled={!data}>Yeni fiyat</button>
@@ -141,7 +145,7 @@ export default function Tariff() {
             <div className="muted">{p.name}</div>
             <div className="tariff-hours">{hhmm(p.start_local)}–{hhmm(p.end_local)}</div>
             <div className="kpi-value">{p.price ? tl(p.price) : '–'}<span className="kpi-unit">/kWh</span></div>
-            <div className="muted small">{p.price_valid_from ? `${dateTime(p.price_valid_from)} tarihinden beri` : 'Fiyat tanımlanmamış'}</div>
+            <div className="muted small">{p.price_valid_from ? `Geçerlilik: ${when(p.price_valid_from)}` : 'Fiyat tanımlanmamış'}</div>
           </div>
         ))}
       </div>
@@ -155,7 +159,7 @@ export default function Tariff() {
             {data.history.map((h) => (
               <tr key={h.id}>
                 <td>
-                  {new Date(h.valid_from).toLocaleString('tr-TR')}
+                  {when(h.valid_from)}
                   {Date.parse(h.valid_from) > now && <span className="pill on" style={{ marginLeft: 8 }}>Planlı</span>}
                 </td>
                 <td>{names[h.period_id] || h.period_id}</td>
@@ -172,9 +176,10 @@ export default function Tariff() {
       {modal === 'periods' && <PeriodsForm periods={periods} onClose={() => setModal(null)} onSaved={done} />}
       {deleting && (
         <Confirm title="Fiyat kaydını sil" danger confirmLabel="Sil"
-                 message={`${names[deleting.period_id]} için ${new Date(deleting.valid_from).toLocaleString('tr-TR')} tarihli ${tl(deleting.price)} fiyatı silinsin mi? O dönemin maliyeti bir önceki fiyatla hesaplanır.`}
+                 message={`${names[deleting.period_id]} için ${when(deleting.valid_from)} tarihli ${tl(deleting.price)} fiyatı silinsin mi? O dönemin maliyeti bir önceki fiyatla hesaplanır.`}
                  onClose={() => setDeleting(null)}
-                 onConfirm={async () => { await delJson(`/api/v1/tariff/prices/${deleting.id}`); setDeleting(null); reload() }} />
+                 onConfirm={async () => { await delJson(`/api/v1/tariff/prices/${deleting.id}`); setDeleting(null); reload() }}
+                 done="Fiyat kaydı silindi" />
       )}
     </>
   )

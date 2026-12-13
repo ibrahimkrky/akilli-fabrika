@@ -2,17 +2,18 @@ import { useState } from 'react'
 import { putJson, useApi } from '../../api.js'
 import { SeverityPill, useAlarms } from '../../alarms.jsx'
 import { Field, Modal } from '../../components/ui.jsx'
+import { useNotify } from '../../notify.jsx'
 import { duration, num } from '../../format.js'
 
 /** Kural türüne göre koşul metni (Rapor Tablo 3.10) */
 function condition(r) {
   if (r.kind === 'oran') {
-    return `P > %${num(r.open_threshold * 100, 0)} P_nom · kapanma < %${num(r.close_threshold * 100, 0)}`
+    return `Güç, nominal gücün %${num(r.open_threshold * 100, 0)} düzeyini aşarsa · %${num(r.close_threshold * 100, 0)} altına inince kapanır`
   }
   if (r.kind === 'guc_faktoru') {
-    return `cos φ < ${num(r.open_threshold, 2)} (çalışırken) · kapanma ≥ ${num(r.close_threshold, 2)}`
+    return `Çalışırken güç faktörü ${num(r.open_threshold, 2)} altına düşerse · ${num(r.close_threshold, 2)} ve üstüne çıkınca kapanır`
   }
-  return { 'AR-02': 'Durum "arıza"', 'AR-04': 'Durum "beklemede"', 'AR-05': 'Makineden mesaj yok' }[r.id] || r.description
+  return { 'AR-02': 'Makine arızaya geçerse', 'AR-04': 'Makine vardiya içinde beklemede kalırsa', 'AR-05': 'Makineden mesaj gelmezse' }[r.id] || r.description
 }
 
 function RuleForm({ rule, onClose, onSaved }) {
@@ -56,10 +57,10 @@ function RuleForm({ rule, onClose, onSaved }) {
       <form id="rule-form" className="form-grid" onSubmit={save}>
         {rule.kind !== 'durum' && (
           <>
-            <Field label={`Açılma eşiği ${unit}`} hint={pctRule ? 'Güç bu değerin üstünde kalırsa' : 'cos φ bu değerin altında kalırsa'}>
+            <Field label={`Açılma eşiği ${unit}`} hint={pctRule ? 'Güç, nominal gücün bu yüzdesini aşınca alarm açılır' : 'Güç faktörü bu değerin altına düşünce alarm açılır'}>
               <input type="number" step="any" value={f.open} onChange={(e) => setF({ ...f, open: e.target.value })} required />
             </Field>
-            <Field label={`Kapanma eşiği ${unit}`} hint="Histerezis: alarm sınırda açılıp kapanmasın diye açılma eşiğinden farklı">
+            <Field label={`Kapanma eşiği ${unit}`} hint="Alarm bu değere dönünce kapanır. Açılma eşiğinden biraz farklı tutulur; böylece değer sınırda gezinirken alarm sürekli açılıp kapanmaz">
               <input type="number" step="any" value={f.close} onChange={(e) => setF({ ...f, close: e.target.value })} required />
             </Field>
           </>
@@ -87,12 +88,13 @@ function RuleForm({ rule, onClose, onSaved }) {
 export default function AlarmRules() {
   const { data, error, reload } = useApi('/api/v1/alarms/rules')
   const { reload: reloadAlarms } = useAlarms()
+  const notify = useNotify()
   const [editing, setEditing] = useState(null)
   return (
     <>
       <div className="toolbar">
         <span className="muted small">
-          Eşikler makine mühendisi tarafından doğrulanmalıdır (Rapor 3.6.3). Değişiklik birkaç saniye içinde uygulanır ve
+          Eşikleri makine mühendisiyle birlikte belirleyin. Değişiklik birkaç saniye içinde uygulanır ve
           değişiklik kaydına yazılır.
         </span>
       </div>
@@ -117,7 +119,7 @@ export default function AlarmRules() {
       </table>
       {editing && (
         <RuleForm rule={editing} onClose={() => setEditing(null)}
-                  onSaved={() => { setEditing(null); reload(); setTimeout(reloadAlarms, 6000) }} />
+                  onSaved={() => { setEditing(null); reload(); notify.ok(`${editing.id} kuralı kaydedildi`); setTimeout(reloadAlarms, 6000) }} />
       )}
     </>
   )

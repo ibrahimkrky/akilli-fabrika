@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { postJson, putJson, useApi } from '../../api.js'
 import { useAuth } from '../../auth.jsx'
 import { Field, Modal } from '../../components/ui.jsx'
+import { useNotify } from '../../notify.jsx'
 
 const PW_HINT = 'En az 10 karakter; harf ve rakam/sembol içermeli'
 
@@ -90,6 +91,7 @@ function ResetPassword({ user, onClose }) {
 export default function Users() {
   const { user: me } = useAuth()
   const { data: users, reload } = useApi('/api/v1/admin/users')
+  const notify = useNotify()
   const { data: roles } = useApi('/api/v1/admin/roles')
   const [editing, setEditing] = useState(null)
   const [resetting, setResetting] = useState(null)
@@ -120,7 +122,8 @@ export default function Users() {
           ))}
         </tbody>
       </table>
-      {editing && roles && <UserForm user={editing === 'new' ? null : editing} roles={roles} onClose={() => setEditing(null)} onSaved={reload} />}
+      {editing && roles && <UserForm user={editing === 'new' ? null : editing} roles={roles} onClose={() => setEditing(null)}
+                                     onSaved={() => { reload(); notify.ok(editing === 'new' ? 'Kullanıcı eklendi' : `${editing.full_name} güncellendi`) }} />}
       {resetting && <ResetPassword user={resetting} onClose={() => setResetting(null)} />}
     </>
   )

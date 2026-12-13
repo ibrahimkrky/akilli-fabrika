@@ -143,11 +143,11 @@ class AlarmEngine:
             if (r.id, mid) in self.active:
                 if ratio < r.close_threshold:
                     events += self._close(r.id, mid, ts, ratio,
-                                          f"Güç %{ratio * 100:.0f} P_nom değerine indi (kapanma eşiği %{r.close_threshold * 100:.0f})")
+                                          f"Güç, nominal gücün %{ratio * 100:.0f} düzeyine indi (kapanma eşiği: %{r.close_threshold * 100:.0f})")
             elif self._timers[(r.id, mid)].update(ts, ratio > r.open_threshold, cap) >= r.duration_s \
                     and ratio > r.open_threshold:
                 events += self._open(r, mid, ts, ratio,
-                                     f"Güç %{ratio * 100:.0f} P_nom ({_n(power_kw, 1)} / {_n(m.nominal_kw, 1)} kW): "
+                                     f"Güç, nominal gücün %{ratio * 100:.0f} düzeyinde ({_n(power_kw, 1)} / {_n(m.nominal_kw, 1)} kW): "
                                      f"%{r.open_threshold * 100:.0f} eşiği {_longer_than(r.duration_s)} süre aşıldı")
 
         r = self._rule("AR-03")
@@ -155,7 +155,7 @@ class AlarmEngine:
         if r and pf is not None and running:
             if (r.id, mid) in self.active:
                 if pf >= r.close_threshold:
-                    events += self._close(r.id, mid, ts, pf, f"Güç faktörü {_n(pf, 2)} değerine yükseldi (kapanma eşiği {_n(r.close_threshold, 2)})")
+                    events += self._close(r.id, mid, ts, pf, f"Güç faktörü {_n(pf, 2)} değerine yükseldi (kapanma eşiği: {_n(r.close_threshold, 2)})")
             elif self._timers[(r.id, mid)].update(ts, pf < r.open_threshold, cap) >= r.duration_s \
                     and pf < r.open_threshold:
                 events += self._open(r, mid, ts, pf,

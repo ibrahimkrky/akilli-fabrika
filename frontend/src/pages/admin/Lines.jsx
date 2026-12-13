@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { delJson, postJson, putJson, useApi } from '../../api.js'
 import { Confirm, Field, Modal } from '../../components/ui.jsx'
+import { useNotify } from '../../notify.jsx'
 
 function LineForm({ line, onClose, onSaved }) {
   const creating = !line
@@ -49,6 +50,10 @@ function LineForm({ line, onClose, onSaved }) {
 
 export default function Lines({ canEdit }) {
   const { data: lines, reload } = useApi('/api/v1/admin/lines')
+  const notify = useNotify()
+  const activate = (l) => postJson(`/api/v1/admin/lines/${l.id}/activate`)
+    .then(() => { reload(); notify.ok(`${l.name} yeniden etkinleştirildi`) })
+    .catch((e) => notify.error(`${l.name} etkinleştirilemedi: ${e.message}`))
   const [editing, setEditing] = useState(null)
   const [confirm, setConfirm] = useState(null)
   const [purging, setPurging] = useState(null)
@@ -72,9 +77,9 @@ export default function Lines({ canEdit }) {
               <td className="r actions">
                 {canEdit && l.is_active && <button className="link" onClick={() => setEditing(l)}>Düzenle</button>}
                 {canEdit && (l.is_active
-                  ? <button className="link danger" onClick={() => setConfirm(l)}>Pasifleştir</button>
+                  ? <button className="link warn" onClick={() => setConfirm(l)}>Pasifleştir</button>
                   : <>
-                      <button className="link" onClick={() => postJson(`/api/v1/admin/lines/${l.id}/activate`).then(reload).catch((e) => alert(e.message))}>Etkinleştir</button>
+                      <button className="link ok" onClick={() => activate(l)}>Etkinleştir</button>
                       <button className="link danger" onClick={() => setPurging(l)}>Kalıcı sil</button>
                     </>)}
               </td>
@@ -82,12 +87,14 @@ export default function Lines({ canEdit }) {
           ))}
         </tbody>
       </table>
-      {editing && <LineForm line={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={reload} />}
+      {editing && <LineForm line={editing === 'new' ? null : editing} onClose={() => setEditing(null)}
+                           onSaved={() => { reload(); notify.ok(editing === 'new' ? 'Hat eklendi' : `${editing.name} güncellendi`) }} />}
       {confirm && (
         <Confirm title={`${confirm.name} pasifleştirilsin mi?`}
                  message="Hat yalnızca etkin makinesi yoksa pasifleştirilebilir."
                  confirmLabel="Pasifleştir" danger
                  onConfirm={() => delJson(`/api/v1/admin/lines/${confirm.id}`).then(reload)}
+                 done={`${confirm.name} pasifleştirildi`}
                  onClose={() => setConfirm(null)} />
       )}
       {purging && (
@@ -95,6 +102,7 @@ export default function Lines({ canEdit }) {
                  message="Hat ve OEE kayıtları silinecek. Bu işlem geri alınamaz. Hatta kayıtlı makine (pasifler dahil) varsa önce onları başka hatta taşıyın ya da silin."
                  confirmLabel="Kalıcı olarak sil" danger
                  onConfirm={() => delJson(`/api/v1/admin/lines/${purging.id}/purge`).then(reload)}
+                 done={`${purging.name} kalıcı olarak silindi`}
                  onClose={() => setPurging(null)} />
       )}
     </>

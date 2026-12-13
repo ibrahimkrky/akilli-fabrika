@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useApi } from '../api.js'
 import { num, pct } from '../format.js'
-import { Card, Kpi } from '../components/ui.jsx'
+import { Card, Gauge, Kpi, KpiGroup, PctPill, oeeColor } from '../components/ui.jsx'
 
 function Row({ k, name, to }) {
   const dur = (s) => (s == null ? '–' : `${num(s / 60, 0)} dk`)
@@ -13,7 +13,7 @@ function Row({ k, name, to }) {
       <td className="r">{pct(k.availability)}</td>
       <td className="r">{pct(k.performance)}</td>
       <td className="r">{pct(k.quality)}</td>
-      <td className="r"><b>{pct(k.oee)}</b></td>
+      <td className="r"><PctPill value={k.oee} color={oeeColor(k.oee)} digits={1} /></td>
       <td className="r">{num(k.good_parts, 0)}</td>
       <td className="r">{num(k.scrap_parts, 0)}</td>
       <td className="r">{num(k.energy_kwh, 1)}</td>
@@ -48,15 +48,23 @@ export default function Oee() {
         <h1>OEE ve üretim</h1>
         <span className="muted">{shift ? `Vardiya ${shift.label}` : ''}</span>
       </div>
-      <div className="kpis">
-        <Kpi label="Tesis OEE" value={pct(plant?.oee)} />
-        <Kpi label="Kullanılabilirlik" value={pct(plant?.availability)} />
-        <Kpi label="Performans" value={pct(plant?.performance)} />
-        <Kpi label="Kalite" value={pct(plant?.quality)} />
-        <Kpi label="Yardımcı sistem enerjisi" value={num(aux?.energy_kwh, 1)} unit="kWh" sub="Makinelere dağıtılmaz" />
+      <div className="grid-side">
+        <Card title="Tesis OEE" sub="A × P × Q" className="gauge-card">
+          <div className="big-value" style={{ color: oeeColor(plant?.oee) }}>{pct(plant?.oee)}</div>
+          <div className="muted small">{num(plant?.good_parts, 0)} iyi · {num(plant?.scrap_parts, 0)} fire adet</div>
+          <Gauge value={plant?.oee} color={oeeColor(plant?.oee)} />
+        </Card>
+        <KpiGroup title="Bileşenler" sub="Güncel vardiya, tesis geneli">
+          <Kpi icon="activity" color="var(--accent)" label="Kullanılabilirlik (A)" value={pct(plant?.availability)}
+               sub={plant ? `Duruş ${num((plant.down_s ?? 0) / 60, 0)} dk` : ''} />
+          <Kpi icon="cycle" color="var(--warn)" label="Performans (P)" value={pct(plant?.performance)} sub="İdeal çevrime göre" />
+          <Kpi icon="check" color="var(--maint)" label="Kalite (Q)" value={pct(plant?.quality)} sub="İyi / toplam adet" />
+          <Kpi icon="battery" color="var(--pink)" label="Yardımcı sistem enerjisi" value={num(aux?.energy_kwh, 1)} unit="kWh"
+               sub="Makinelere dağıtılmaz" />
+        </KpiGroup>
       </div>
 
-      <Card title="Hat ve tesis">
+      <Card title="Hat ve tesis" sub="Toplam süre ve adetlerden">
         <table className="table">
           {HEAD}
           <tbody>
@@ -70,7 +78,7 @@ export default function Oee() {
         </p>
       </Card>
 
-      <Card title="Makineler">
+      <Card title="Makineler" sub="Vardiyada üretim yapan makineler">
         <table className="table">
           {HEAD}
           <tbody>
