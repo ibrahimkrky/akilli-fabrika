@@ -7,11 +7,11 @@ Bu depo, raporda tasarlanan sistemin uygulamasıdır. Proje iki parçada gelişt
 | Parça | Kapsam | Durum |
 |---|---|---|
 | 1 (Sprint 1–3) | Docker iskeleti, mesaj sözleşmesi, veritabanı şeması, simülatör, MQTT, veri alma servisi, analiz servisi (OEE, kWh/adet), REST API + WebSocket, arayüz (genel bakış, makine detayı, enerji, OEE) | Tamamlandı |
-| 2 (Sprint 4–6) | Giriş (JWT) ve roller, Yönetim sayfası: makine/hat/kullanıcı CRUD'u ve değişiklik kaydı, dinamik makine kataloğu<br>Alarm motoru (AR-01…05, histerezis, onay), kritik alarm e-postası, Alarmlar sayfası, kural eşiklerinin arayüzden yönetimi<br>Tarife ve maliyet (fiyat sürümleri, dilim bazında maliyet, Enerji ve maliyet sayfası)<br>Raporlar: enerji-maliyet, güç ölçümleri, üretim-OEE, alarm; ekranda önizleme, CSV ve PDF<br>Vardiya takvimi: haftanın günlerine göre plan, plan sürümleri, çalışılmayan günler<br>Arayüzden senaryo başlatma (Yönetim → Senaryolar), süren senaryoların izlenmesi<br>Yük ve gecikme testi (H1, H2): 1000 ölçüm noktasına kadar, yalıtılmış test ortamında<br>Kullanılabilirlik denemesi (H5) protokolü, sonuç şablonu ve hesap betiği — katılımcılarla oturumlar yapılmalı<br>Bulut dağıtımı: üretim compose dosyası (HTTPS, Caddy), kurulum ve yedek betikleri (yerelde denendi; gerçek bulut sunucusunda denenmedi)<br>Anomali skoru (FR-13, opsiyonel) ve ML kararı<br>Sürekli entegrasyon: her değişiklikte testler, arayüz derlemesi ve uçtan uca duman testi (GitHub Actions)<br>Güvenlik gözden geçirmesi ([docs/guvenlik_incelemesi.md](docs/guvenlik_incelemesi.md))<br>Kullanım kılavuzu ([docs/kullanim_kilavuzu.md](docs/kullanim_kilavuzu.md)) | Tamamlandı (H5 oturumları bekliyor) |
+| 2 (Sprint 4–6) | Giriş (JWT) ve roller, Yönetim sayfası: makine/hat/kullanıcı CRUD'u ve değişiklik kaydı, dinamik makine kataloğu<br>Alarm motoru (AR-01…05, histerezis, onay), kritik alarm e-postası, Alarmlar sayfası, kural eşiklerinin arayüzden yönetimi<br>Tarife ve maliyet (fiyat sürümleri, dilim bazında maliyet, Enerji ve maliyet sayfası)<br>Raporlar: enerji-maliyet, güç ölçümleri, üretim-OEE, alarm; ekranda önizleme, Excel ve PDF<br>Vardiya takvimi: haftanın günlerine göre plan, plan sürümleri, çalışılmayan günler<br>Arayüzden senaryo başlatma (Yönetim → Senaryolar), süren senaryoların izlenmesi<br>Yük ve gecikme testi (H1, H2): 1000 ölçüm noktasına kadar, yalıtılmış test ortamında<br>Kullanılabilirlik denemesi (H5) protokolü, sonuç şablonu ve hesap betiği — katılımcılarla oturumlar yapılmalı<br>Bulut dağıtımı: üretim compose dosyası (HTTPS, Caddy), kurulum ve yedek betikleri (yerelde denendi; gerçek bulut sunucusunda denenmedi)<br>Anomali skoru (FR-13, opsiyonel) ve ML kararı<br>Sürekli entegrasyon: her değişiklikte testler, arayüz derlemesi ve uçtan uca duman testi (GitHub Actions)<br>Güvenlik gözden geçirmesi ([docs/guvenlik_incelemesi.md](docs/guvenlik_incelemesi.md))<br>Kullanım kılavuzu ([docs/kullanim_kilavuzu.md](docs/kullanim_kilavuzu.md)) ve kurulum rehberi ([docs/kurulum_rehberi.md](docs/kurulum_rehberi.md)) | Tamamlandı (H5 oturumları bekliyor) |
 
 ## Hızlı başlangıç
 
-Gerekenler: Docker Desktop.
+Gerekenler: Docker Desktop. Docker'ın kurulumundan ilk girişe kadar her adım, Windows/macOS/Linux komutları, sorun giderme ve sık sorulan sorular için: [docs/kurulum_rehberi.md](docs/kurulum_rehberi.md).
 
 ```bash
 cp .env.example .env          # parolaları değiştirin
@@ -24,7 +24,7 @@ docker compose up -d --build  # tek komutla kurulum (NFR-05)
 - Gönderilen alarm e-postaları (geliştirme, Mailpit): http://localhost:8025
 - Ekranların rollere göre kullanımı: [docs/kullanim_kilavuzu.md](docs/kullanim_kilavuzu.md)
 
-İlk açılışta `.env` dosyasındaki `ILK_YONETICI_EMAIL` / `ILK_YONETICI_PAROLA` ile bir sistem yöneticisi oluşturulur (yalnızca hiç yönetici yoksa). Giriş yaptıktan sonra parolayı sol alttaki Parola bağlantısından değiştirin. `JWT_SECRET` en az 32 karakter olmalıdır; örnek dosyadaki değerle API başlamaz. Üretim için:
+İlk açılışta `.env` dosyasındaki `ILK_YONETICI_EMAIL` / `ILK_YONETICI_PAROLA` ile bir sistem yöneticisi oluşturulur (yalnızca hiç kullanıcı yoksa). Giriş yaptıktan sonra parolayı sağ üstteki kullanıcı menüsünden (Parolamı değiştir) değiştirin. Parola unutulursa: `docker exec -it fabrika-api python -m api.parola_sifirla <e-posta>`. `JWT_SECRET` en az 32 karakter olmalıdır; örnek dosyadaki değerle API başlamaz. Üretim için:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(48))"   # JWT_SECRET
@@ -66,7 +66,7 @@ Testler her `push` ve çekme isteğinde GitHub Actions'ta kendiliğinden çalı�
 
 Depo henüz GitHub'a gönderilmediği için iş akışı GitHub'da çalıştırılmadı. Birim testi adımı, iş akışındaki komutlarla temiz bir `python:3.12-slim` konteynerinde denendi ve geçti; YAML sözdizimi de denetlendi.
 
-146 birim testi şunları kapsar:
+148 birim testi şunları kapsar:
 - OEE hesabı, Rapor Tablo 3.9 örneğinin elle hesapla tutması (H3)
 - Hat düzeyinde OEE toplaması
 - Mesaj sözleşmesi doğrulaması
@@ -76,7 +76,7 @@ Depo henüz GitHub'a gönderilmediği için iş akışı GitHub'da çalıştır�
 - Parola özeti (Argon2id), JWT süre ve imza kontrolü, rol yetkileri, giriş deneme sınırı
 - Dinamik katalog: yeni makinenin kabulü, pasif makinenin reddi, simülatörün sayaçları koruyarak katalog güncellemesi
 - Tarife: rapordaki dilimlerin sınır saatleri, 24 saati kapsamayan / çakışan dilimlerin reddi, Denklem 3.8 örneği ve fiyatı tanımlanmamış enerjinin maliyete katılmaması
-- Raporlar: Türkçe sayı ve süre biçimi, Excel (`;`, ondalık virgül, BOM) ve standart CSV, CSV formül enjeksiyonuna karşı koruma, PDF üretimi (çok sayfalı dahil), vardiya pencereleri, çözünürlüğe göre aralık sınırları, rapor yetkisi
+- Raporlar: Türkçe sayı ve süre biçimi, Excel (xlsx) dosyasının sayfaları ve hücre biçimleri, Excel ve standart CSV, Excel ve CSV'de formül enjeksiyonuna karşı koruma, PDF üretimi (çok sayfalı dahil), vardiya pencereleri, çözünürlüğe göre aralık sınırları, rapor yetkisi
 - Senaryolar: API kataloğunun simülatörün varsayılan süreleriyle aynı olması, girdi doğrulaması, yetki. H5 sonuç hesabı (eşikler, eksik katılımcı, CSV biçimleri)
 - Anomali skoru: olağan değerde düşük skor, aşırı yük ve düşük gücün işaretlenmesi, tabanın yalnızca aynı durumdaki dakikalardan oluşması, durum değişen dakikanın dışarıda kalması, uç değerlere ve tekrarlayan sapmaya dayanıklılık, geniş yayılımlı güçte aşırı yük
 - Oturum güvenliği: belirteçte iptal için tekil kimlik, deneme sınırının boş kayıtları silmesi
@@ -108,6 +108,8 @@ Simülatör ──1 MQTT QoS1──▶ Mosquitto ──2 kalıcı oturum──�
 | `db/migrations/` | Sıralı şema göçleri. API açılışta uygular (`schema_migrations` tablosu, danışma kilidi) |
 | `db/init/` | Şema (hypertable'lar, sürekli toplulaştırma, sıkıştırma/saklama) ve tohum verisi |
 | `mosquitto/` | Broker ayarları, kullanıcılar ve konu bazlı yetkiler (ACL) |
+
+Arayüzün açık ve koyu teması var; üst çubuktaki güneş/ay düğmesiyle seçilir, seçim tarayıcıda saklanır (seçim yoksa işletim sisteminin tercihi kullanılır). Koyu tema ve renk paleti, Nickelfox Design'ın Figma Community'de paylaştığı [Sales Management Dashboard](https://www.figma.com/community/file/1116262005816244863/sales-management-dashboard) tasarımından alındı (CC BY 4.0). Renkler `frontend/src/styles.css` dosyasının başındaki değişkenlerde tanımlı.
 
 ### Mesaj sözleşmesi (v1)
 
@@ -194,7 +196,7 @@ Vardiyalar OEE'nin planlı süresini, üretim sayaçlarının sıfırlandığı 
 
 ## Raporlar (FR-11)
 
-Raporlar sayfasında rapor türü, tarih aralığı (hazır aralıklar: Bugün, Dün, Son 7 gün, Bu ay, Geçen ay) ve çözünürlük seçilir. Sorgula raporu ekranda gösterir; CSV indir ve PDF indir dosyayı indirir. Raporu işletme yöneticisi, makine mühendisi ve sistem yöneticisi alabilir.
+Raporlar sayfasında rapor türü, tarih aralığı (hazır aralıklar: Bugün, Dün, Son 7 gün, Bu ay, Geçen ay) ve çözünürlük seçilir. Sorgula raporu ekranda gösterir; Excel indir ve PDF indir dosyayı indirir. Raporu işletme yöneticisi, makine mühendisi ve sistem yöneticisi alabilir.
 
 | Rapor | Çözünürlük (en uzun aralık) | İçerik |
 |---|---|---|
@@ -203,8 +205,9 @@ Raporlar sayfasında rapor türü, tarih aralığı (hazır aralıklar: Bugün, 
 | Üretim ve OEE | Vardiya, gün (31 gün) | Tesis, hat ve makine bazında planlı süre, çalışma, duruş, iyi/fire, A·P·Q, OEE, enerji, kWh/adet |
 | Alarm | Kayıt bazında (93 gün) | Kural ve makine bazında adet ve süreler, ortalama onay süresi; alarm listesi (açılış, kapanış, onaylayan, kapanış nedeni, e-posta durumu). Makine filtresi var |
 
-- CSV, ayrıntı tablosunu içerir (her satır bir kayıt). Varsayılan Excel (Türkçe) biçimi `;` ayraç, ondalık virgül ve UTF-8 BOM kullanır. Bu ayarlar Türkçe Excel'de dosyanın doğrudan sütunlara ayrılması ve Türkçe karakterlerin doğru görünmesi içindir. Standart biçim programlar içindir: `,` ayraç, ondalık nokta. Zamanlar fabrika saat dilimindedir (`2026-12-05 14:00`). Süreler dakika, oranlar yüzde cinsindendir. `=`, `+`, `-` veya `@` ile başlayan metin hücreleri formül olarak çalışmasın diye başına `'` eklenir.
-- PDF yatay A4'tür. Özet göstergeleri, bir grafiği ve özet tablolarını içerir; alarm raporunda alarm listesi de vardır. Bir tabloda en fazla 400 satır yer alır; tamamı CSV'dedir. Türkçe karakterler için DejaVu Sans yazı tipi kullanılır.
+- Excel (xlsx) dosyası iki sayfalıdır. Özet sayfasında dönem, filtreler, oluşturan, özet göstergeler, özet tabloları ve notlar; Ayrıntı sayfasında her satır bir kayıt vardır. Sayılar ve zamanlar hücreye metin olarak değil gerçek sayı ve tarih olarak yazılır: Excel'de doğrudan toplanır, sıralanır ve süzülür; ondalık ayracı Excel'in dil ayarından gelir. Zamanlar fabrika saat dilimindedir, süreler dakika, oranlar yüzde biçimindedir, maliyet TL biçimindedir. Başlık satırı sabittir ve süzgeç açıktır. Metin hücreleri `=` ile başlasa bile formül olarak değil metin olarak saklanır.
+- CSV, API'den (`bicim=csv`) programlar için alınabilir; arayüzde düğmesi yoktur. Ayrıntı tablosunu içerir (her satır bir kayıt). Varsayılan Excel (Türkçe) biçimi `;` ayraç, ondalık virgül ve UTF-8 BOM kullanır. Bu ayarlar Türkçe Excel'de dosyanın doğrudan sütunlara ayrılması ve Türkçe karakterlerin doğru görünmesi içindir. Standart biçim programlar içindir: `,` ayraç, ondalık nokta. Zamanlar fabrika saat dilimindedir (`2026-12-05 14:00`). Süreler dakika, oranlar yüzde cinsindendir. `=`, `+`, `-` veya `@` ile başlayan metin hücreleri formül olarak çalışmasın diye başına `'` eklenir.
+- PDF yatay A4'tür. Özet göstergeleri, bir grafiği ve özet tablolarını içerir; alarm raporunda alarm listesi de vardır. Bir tabloda en fazla 400 satır yer alır; tamamı Excel dosyasındadır. Türkçe karakterler için DejaVu Sans yazı tipi kullanılır.
 - Hesaplar ekranla aynıdır. Enerji ve maliyet raporu `COST_BUCKETED` sorgusunu, OEE raporu analiz servisinin `build_kpis` fonksiyonunu kullanır (`common/fabrika_common/kpi.py`). OEE her vardiya için ham üretim mesajlarından yeniden hesaplanır. Vardiyalar bütün olarak alınır, çünkü sayaçlar vardiya başında sıfırlanır. Aralığın OEE'si, vardiya OEE'lerinin ortalaması değil, toplam süre ve adetlerden hesaplanır. Pasif makineler OEE ve çıktı hesabına katılmaz; rapor bunları notta adıyla belirtir, enerjileri ise enerji raporunda yer alır.
 - Rapor bir okuma işlemidir. Değişiklik kaydına değil, API günlüğüne yazılır (tür, aralık, satır sayısı, kullanıcı).
 
@@ -249,7 +252,7 @@ Tüm uçlar (`/api/v1/health` dışında) oturum ister. Swagger'da önce `/api/v
 | GET | `/api/v1/scenarios` | Senaryo kataloğu, simülatör bağlantısı, süren senaryolar, son başlatılanlar |
 | POST | `/api/v1/scenarios` | Senaryo başlat (`senaryo`, `makine`, `sure_s`). Makine mühendisi ve sistem yöneticisi |
 | GET | `/api/v1/reports` | Rapor türleri, çözünürlükler ve en uzun aralıklar |
-| GET | `/api/v1/reports/{enerji\|olcum\|oee\|alarm}?from&to&cozunurluk&makine&bicim=json\|csv\|pdf&csv_bicimi=excel\|standart` | Rapor (FR-11): JSON önizleme, CSV veya PDF dosyası. İşletme yöneticisi, mühendis ve sistem yöneticisi |
+| GET | `/api/v1/reports/{enerji\|olcum\|oee\|alarm}?from&to&cozunurluk&makine&bicim=json\|xlsx\|csv\|pdf&csv_bicimi=excel\|standart` | Rapor (FR-11): JSON önizleme, Excel, CSV veya PDF dosyası. İşletme yöneticisi, mühendis ve sistem yöneticisi |
 
 ## Anomali skoru (FR-13)
 

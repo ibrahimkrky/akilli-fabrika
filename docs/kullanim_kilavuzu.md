@@ -21,7 +21,7 @@ Tarayıcıda sistemin adresini açın; geliştirme ortamında bu adres http://lo
 
 - Oturum süresi: Oturum 8 saat (bir vardiya) açık kalır. Süre dolunca yeniden giriş istenir.
 - Çıkış: Sol menünün altındaki Çıkış yap oturumu kapatır. Ortak kullanılan bilgisayarlarda vardiya sonunda çıkış yapın.
-- Parola: Sol menünün altındaki Parola bağlantısıyla değiştirilir. Parola en az 10 karakter olmalı, harf ve rakam ya da simge içermelidir. Parolanızı değiştirince başka cihazlarda açık kalan oturumlarınız kapanır.
+- Parola: Sağ üstte adınıza tıklayınca açılan menüdeki "Parolamı değiştir" ile değiştirilir. Parola en az 10 karakter olmalı, harf ve rakam ya da simge içermelidir. Parolanızı değiştirince başka cihazlarda açık kalan oturumlarınız kapanır.
 - Hatalı denemeler: Aynı adresten 5 dakikada 5 hatalı deneme yapılırsa ya da bir hesaba 15 dakikada 10 hatalı deneme yapılırsa giriş geçici olarak durur. Birkaç dakika sonra yeniden deneyin.
 
 Her rol yalnızca kendi işine gereken ekranları görür:
@@ -31,7 +31,7 @@ Her rol yalnızca kendi işine gereken ekranları görür:
 | Genel bakış, makine detayı, enerji, OEE | ✔ | ✔ | ✔ | ✔ |
 | Alarmları görme | ✔ | ✔ | ✔ | ✔ |
 | Alarm onaylama | ✔ | – | ✔ | ✔ |
-| Raporlar (CSV, PDF) | – | ✔ | ✔ | ✔ |
+| Raporlar (Excel, PDF) | – | ✔ | ✔ | ✔ |
 | Makine ve alarm kuralı yönetimi, senaryolar | – | – | ✔ | ✔ |
 | Tarife fiyatları, vardiya takvimi | – | ✔ | – | ✔ |
 | Hat ve kullanıcı yönetimi | – | – | – | ✔ |
@@ -41,11 +41,15 @@ Makine mühendisi vardiya takvimini ve senaryoları yalnızca görüntüleyebili
 
 ## 2. Ekranın düzeni
 
-- Sol menü: Sayfalar, oturum açan kişinin adı ve rolü, Parola ve Çıkış yap bağlantıları buradadır. Alarmlar bağlantısının yanındaki sayı açık alarmların sayısıdır. Kritik alarm varsa kırmızı, yoksa turuncu görünür.
+- Sol menü: Sayfalar buradadır. Alarmlar bağlantısının yanındaki sayı açık alarmların sayısıdır. Kritik alarm varsa kırmızı, yoksa turuncu görünür. Dar ekranlarda (telefon, tablet) menü gizlenir; sol üstteki ☰ düğmesiyle açılır.
 - Üst şerit:
   - Canlı / Bağlantı yok: Canlı veri bağlantısının durumu. Bağlantı koparsa sistem kendiliğinden yeniden bağlanır.
   - Gecikme p95: Son ölçümlerin ekrana ulaşma süresi (hedef 2 saniyenin altı).
   - Vardiya: O anki vardiya.
+  - Güneş/ay düğmesi: Açık ve koyu tema arasında geçiş. Seçim tarayıcıda hatırlanır.
+  - Zil: Alarmlar sayfasına gider; açık alarm varsa üzerinde nokta görünür.
+  - Adınız: Tıklayınca "Parolamı değiştir" ve "Çıkış yap" seçenekleri açılır.
+- İşlem bildirimleri: Kaydetme, silme gibi işlemlerin sonucu sol altta kısa bir bildirimle gösterilir.
 - Sayı biçimi: Sayılar Türkçe biçimdedir (ondalık virgül). Saatler fabrikanın yerel saatidir.
 
 ## 3. Genel bakış
@@ -153,11 +157,13 @@ Tablodaki değerler kurulumdaki varsayılanlardır. Eşikler, süreler ve önem 
    - Alarm: Aralıkta açılan alarmlar, süreleri ve onay bilgileri.
 2. Aralığı seçin. Hazır aralıklar: Bugün, Dün, Son 7 gün, Bu ay, Geçen ay. Başlangıç ve bitiş tarihi de girilebilir; bitiş günü dahildir. En fazla 93 gün seçilebilir.
 3. Çözünürlüğü (15 dakika, 1 saat, 1 gün) ve isterseniz tek bir makineyi seçin.
-4. Sorgula raporu ekranda gösterir. CSV indir ayrıntı tablosunu, PDF indir özet göstergeleri, grafiği ve tabloları indirir.
+4. Sorgula raporu ekranda gösterir. Excel indir, PDF indir ise dosyayı indirir.
 
-CSV biçimi:
-- Excel (Türkçe): `;` ayraçlı, ondalık virgüllü. Türkçe Excel'de çift tıklayınca doğru açılır.
-- Standart: Virgül ayraçlı, ondalık noktalı. Diğer programlar içindir.
+Excel dosyası iki sayfalıdır:
+- Özet: Dönem, filtreler, özet göstergeler ve özet tabloları.
+- Ayrıntı: Her satır bir kayıt. Sayılar ve tarihler gerçek değer olarak yazılır; Excel'de doğrudan toplanabilir, sıralanabilir ve süzülebilir. Başlık satırı sabittir, süzgeç açıktır.
+
+PDF; özet göstergeleri, grafiği ve tabloları içerir; yazdırmak ve paylaşmak içindir.
 
 ## 9. Yönetim
 
