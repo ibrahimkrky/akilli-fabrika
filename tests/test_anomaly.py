@@ -42,7 +42,7 @@ def test_taban_yalniz_ayni_durumdaki_dakikalardan():
 
 
 def test_uc_degerler_tabani_bozmaz():
-    # Tabanda birkaç arıza benzeri uç dakika olsa da medyan/MAD etkilenmez
+    # Tabanda birkaç arıza benzeri uç dakika olsa da yüzdelikler etkilenmez
     hist = history()
     hist[10] = Minute(hist[10].bucket, 200.0, 60, "calisiyor")
     hist[20] = Minute(hist[20].bucket, 0.5, 60, "calisiyor")
@@ -75,8 +75,8 @@ def test_olcek_alt_siniri_gurultusuz_sinyalde():
 
 
 def test_genis_yayilimli_tabanda_asiri_yuk():
-    # Çalışan makinenin gücü nominalin %50–100'ü arasında gezinir (simülatör modeli); %121 aşırı yük işaretlenir,
-    # tabanın en yüksek değeri işaretlenmez. Değiştirilmiş z-skoru bu dağılımda ~2,7'de kalıyordu.
+    # Çalışan makinenin gücü nominalin %50–100'ü arasında gezinir; %121 aşırı yük işaretlenir,
+    # tabanın en yüksek değeri işaretlenmez.
     rng = random.Random(3)
     hist = [Minute(LATEST - timedelta(minutes=i), 30 * (0.3 + 0.7 * rng.uniform(0.5, 1.0)), 60, "calisiyor")
             for i in range(120, 0, -1)]

@@ -28,7 +28,6 @@ LINE_CODE_RE = r"^[a-z][a-z0-9_]{1,19}$"
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
-# ------------------------------------------------------------------------------------ katalog
 async def publish_catalog() -> None:
     """Etkin makine ve istasyonları 'kontrol/katalog' konusuna kalıcı (retained) mesaj olarak yayınlar."""
     machines = await fetch(CATALOG_MACHINES_SQL)
@@ -44,7 +43,6 @@ def _db_error(exc: psycopg.Error) -> HTTPException:
     raise exc
 
 
-# ------------------------------------------------------------------------------------ makineler
 class MachineBase(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     line_id: str = Field(pattern=LINE_CODE_RE)
@@ -215,7 +213,6 @@ async def activate_machine(machine_id: str, user=Depends(require("makine_yonet")
     return await _set_machine_active(machine_id, True, user)
 
 
-# ------------------------------------------------------------------------------------ hatlar
 class LineUpdate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
 
@@ -313,7 +310,6 @@ async def activate_line(line_id: str, user=Depends(require("hat_yonet"))):
     return row
 
 
-# ------------------------------------------------------------------------------------ kullanıcılar
 RoleId = Literal["operator", "isletme_yoneticisi", "makine_muhendisi", "sistem_yoneticisi"]
 USER_COLS = "id, email, full_name, role_id, is_active, created_at, last_login_at"
 
@@ -408,7 +404,6 @@ async def reset_password(user_id: int, body: PasswordReset, user=Depends(require
     return {"durum": "parola sifirlandi"}
 
 
-# ------------------------------------------------------------------------------------ değişiklik kaydı
 @router.get("/audit")
 async def audit_log(
     entity: Literal["makine", "hat", "kullanici", "alarm_kurali", "tarife", "vardiya", "senaryo"] | None = None,

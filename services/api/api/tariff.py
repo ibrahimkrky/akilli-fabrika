@@ -36,7 +36,6 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-# ------------------------------------------------------------------------------------ maliyet
 async def cost_rows(start: datetime, end: datetime, bucket: str = "1 hour") -> list[dict]:
     return await fetch(COST_BUCKETED, {"start": start, "end": end, "bucket": bucket, "tz": str(TZ)})
 
@@ -88,7 +87,6 @@ async def cost_between(start: datetime, end: datetime) -> dict:
     return totals(await cost_rows(start, end, "1 day"))
 
 
-# ------------------------------------------------------------------------------------ tarife
 @router.get("/api/v1/tariff")
 async def get_tariff():
     """Dilimler, şu an geçerli fiyatlar ve fiyat geçmişi."""

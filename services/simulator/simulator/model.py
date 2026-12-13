@@ -92,7 +92,6 @@ class MachineSim:
         if self.spec.is_production:
             self.cycle_target = self._new_cycle_target()
 
-    # ------------------------------------------------------------------ durum
     def reset_counters(self) -> None:
         """Vardiya başında iyi/fire sayaçları sıfırlanır (Rapor 3.4.3)."""
         self.good = 0
@@ -150,7 +149,6 @@ class MachineSim:
             elif self.rng.random() < dt / p.wait_interval_s:
                 self._set_state("beklemede", now + self.rng.uniform(p.wait_min_s, p.wait_max_s))
 
-    # ---------------------------------------------------------------- üretim
     def update_production(self, dt: float) -> None:
         if not self.spec.is_production or self.state != "calisiyor":
             return
@@ -164,7 +162,6 @@ class MachineSim:
                 self.good += 1
             self.cycle_target = self._new_cycle_target()
 
-    # ------------------------------------------------------------------ enerji
     def load_factor(self, now: float, hour_local: float) -> float:
         """y(t): duruma ve senaryoya bağlı yük oranı."""
         spec = self.spec

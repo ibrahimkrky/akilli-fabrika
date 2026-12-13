@@ -4,11 +4,11 @@ Rapor §3.8.1, Sprint 5: "güvenlik gözden geçirmesi". Tarih: 9 Aralık 2026. 
 
 ## Yöntem
 
-- **OWASP Top 10 (2021):** Her başlık için ilgili kod ve yapılandırma okundu (ayrıntılar aşağıdaki tabloda).
-- **Yetki taraması:** API'nin bütün uçları programla listelendi ve oturum gerektirmeyenler ayıklandı.
-- **Bağımlılık taraması:** Python için `pip-audit` (PyPI/OSV), arayüz için `npm audit` çalıştırıldı.
-- **Davranış denemesi:** Bulguların düzeltmeleri çalışan sistemde geçici bir test kullanıcısıyla denendi. Kullanıcı deneme bitince silindi.
-- **Yerel üretim denemesi:** Üretim yapılandırması bu bilgisayarda `ALAN_ADI=localhost` ile denendi (README, "Parça 2 doğrulama sonuçları"). Sonuçlar:
+- OWASP Top 10 (2021): Her başlık için ilgili kod ve yapılandırma okundu (ayrıntılar aşağıdaki tabloda).
+- Yetki taraması: API'nin bütün uçları programla listelendi ve oturum gerektirmeyenler ayıklandı.
+- Bağımlılık taraması: Python için `pip-audit` (PyPI/OSV), arayüz için `npm audit` çalıştırıldı.
+- Davranış denemesi: Bulguların düzeltmeleri çalışan sistemde geçici bir test kullanıcısıyla denendi. Kullanıcı deneme bitince silindi.
+- Yerel üretim denemesi: Üretim yapılandırması bu bilgisayarda `ALAN_ADI=localhost` ile denendi (README, "Parça 2 doğrulama sonuçları"). Sonuçlar:
   - Dışarıya yalnızca 80/443 açıldı.
   - HTTP istekleri HTTPS'e yönlendi.
   - `/docs` 404 döndü.
@@ -29,14 +29,14 @@ Rapor §3.8.1, Sprint 5: "güvenlik gözden geçirmesi". Tarih: 9 Aralık 2026. 
 
 ### G-01 Oturum iptali
 
-**Sorun:** Belirteç durumsuzdu. "Çıkış yap" yalnızca tarayıcıdaki çerezi siliyordu. Parola değişince ya da yönetici parolayı sıfırlayınca eski belirteçler süreleri dolana kadar (8 saat) geçerli kalıyordu.
+Sorun: Belirteç durumsuzdu. "Çıkış yap" yalnızca tarayıcıdaki çerezi siliyordu. Parola değişince ya da yönetici parolayı sıfırlayınca eski belirteçler süreleri dolana kadar (8 saat) geçerli kalıyordu.
 
-**Düzeltme** (göç `0006_oturum_iptali.sql`, `services/api/api/auth.py`):
+Düzeltme (göç `0006_oturum_iptali.sql`, `services/api/api/auth.py`):
 - Her belirtecin tekil bir kimliği (`jti`) vardır. Çıkışta bu kimlik, belirtecin süresi dolana kadar `revoked_tokens` tablosunda tutulur. Yalnızca o oturum kapanır, kullanıcının diğer cihazları etkilenmez. Süresi dolan kayıtlar her çıkışta silinir.
 - Parola değişince ve yönetici parolayı sıfırlayınca `users.sessions_valid_after` güncellenir. Bu andan önce verilmiş bütün belirteçler reddedilir. Parolasını kendisi değiştiren kullanıcının o anki oturumu yeni bir belirteçle sürer.
 - Kontrol, her istekte zaten yapılan kullanıcı sorgusunun içindedir; ek bir veritabanı gidiş-dönüşü yoktur.
 
-**Deneme sonuçları:**
+Deneme sonuçları:
 
 | Adım | Beklenen | Sonuç |
 |---|---|---|
@@ -48,11 +48,11 @@ Rapor §3.8.1, Sprint 5: "güvenlik gözden geçirmesi". Tarih: 9 Aralık 2026. 
 
 ### G-02 Hesap başına deneme sınırı
 
-**Sorun:** Sınır yalnızca istemci adresine göreydi (5 dakikada 5 hata). Dağıtık bir saldırgan her adresten 4 deneme yaparak tek bir hesabın parolasını sınırsız deneyebilirdi.
+Sorun: Sınır yalnızca istemci adresine göreydi (5 dakikada 5 hata). Dağıtık bir saldırgan her adresten 4 deneme yaparak tek bir hesabın parolasını sınırsız deneyebilirdi.
 
-**Düzeltme:** Adres sınırına ek olarak hesap başına bir sınır eklendi: 15 dakikada 10 hata. Hesap kilidi geçicidir; pencere dolunca kendiliğinden kalkar. Kilit yalnızca o hesabı etkiler.
+Düzeltme: Adres sınırına ek olarak hesap başına bir sınır eklendi: 15 dakikada 10 hata. Hesap kilidi geçicidir; pencere dolunca kendiliğinden kalkar. Kilit yalnızca o hesabı etkiler.
 
-**Deneme:** On farklı adresten yapılan 10 hatalı denemeden sonra 11. deneme yeni bir adresten bile 429 aldı. Başka bir hesap etkilenmedi (401).
+Deneme: On farklı adresten yapılan 10 hatalı denemeden sonra 11. deneme yeni bir adresten bile 429 aldı. Başka bir hesap etkilenmedi (401).
 
 ### G-03 Bağımlılık açıkları
 
@@ -63,9 +63,9 @@ Rapor §3.8.1, Sprint 5: "güvenlik gözden geçirmesi". Tarih: 9 Aralık 2026. 
 | react-router-dom | 6.30.6 | 7.18.7 | 4; yönlendirme ve ReDoS |
 | vite / esbuild | 5.4 / 0.24 | 8.4 | Yalnızca geliştirme sunucusunu etkiler; üretim derlemesinde yoktur |
 
-**PyJWT için not:** Açıkların çoğu bu projede kullanılmayan özelliklerde (JWKS istemcisi, asimetrik anahtarlar, `crit` başlığı). Bu projede `jwt.decode` tek algoritmayla (`HS256`) ve zorunlu alanlarla çağrılır. Yine de sürüm yükseltildi.
+PyJWT için not: Açıkların çoğu bu projede kullanılmayan özelliklerde (JWKS istemcisi, asimetrik anahtarlar, `crit` başlığı). Bu projede `jwt.decode` tek algoritmayla (`HS256`) ve zorunlu alanlarla çağrılır. Yine de sürüm yükseltildi.
 
-**Yükseltmeden sonra:**
+Yükseltmeden sonra:
 - 139 birim testi temiz bir konteynerde geçti.
 - Arayüzün bütün sayfaları tarayıcıda denendi.
 - `npm audit`: 0 açık.
@@ -81,30 +81,30 @@ Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'
 
 nginx'e ayrıca `X-Content-Type-Options`, `X-Frame-Options` ve `Referrer-Policy` başlıkları eklendi ve sürüm bilgisi gizlendi (`server_tokens off`). Caddy'ye `Permissions-Policy` eklendi.
 
-**Deneme:** Politika açıkken bütün sayfalar ve canlı veri bağlantısı (WebSocket) çalıştı; tarayıcı konsolunda CSP ihlali görülmedi.
+Deneme: Politika açıkken bütün sayfalar ve canlı veri bağlantısı (WebSocket) çalıştı; tarayıcı konsolunda CSP ihlali görülmedi.
 
 ### G-05 ve G-06
 
-- **G-05:** Başarısız girişler artık API günlüğüne `Başarısız giriş: adres=… hesap=…` biçiminde yazılır. Parola günlüğe yazılmaz.
-- **G-06:** Sınırlayıcı, penceresi dolan kayıtları bellekten siler (birim testi: `test_giris_siniri_bos_kayitlari_siler`).
+- G-05: Başarısız girişler artık API günlüğüne `Başarısız giriş: adres=… hesap=…` biçiminde yazılır. Parola günlüğe yazılmaz.
+- G-06: Sınırlayıcı, penceresi dolan kayıtları bellekten siler (birim testi: `test_giris_siniri_bos_kayitlari_siler`).
 
 ### G-07 Geliştirme ortamında `X-Forwarded-For`
 
 API `--forwarded-allow-ips "*"` ile çalışır, çünkü önündeki nginx ya da Caddy'nin iç ağ adresi sabit değildir.
 
-- **Geliştirme ortamı:** API portu yalnızca 127.0.0.1'e açıktır. Bu başlığı taklit edebilmek için aynı bilgisayarda olmak gerekir.
-- **Üretim:** API portu dışarıya hiç açılmaz. Caddy, istemcinin gönderdiği başlığı yok sayıp kendi gördüğü adresi yazar; bu yerel üretim denemesinde doğrulandı.
+- Geliştirme ortamı: API portu yalnızca 127.0.0.1'e açıktır. Bu başlığı taklit edebilmek için aynı bilgisayarda olmak gerekir.
+- Üretim: API portu dışarıya hiç açılmaz. Caddy, istemcinin gönderdiği başlığı yok sayıp kendi gördüğü adresi yazar; bu yerel üretim denemesinde doğrulandı.
 
-**Hesap başına sınır (G-02):** Adres taklit edilse bile hesap başına sınır yine çalışır.
+Hesap başına sınır (G-02): Adres taklit edilse bile hesap başına sınır yine çalışır.
 
-**Öneri:** Proxy'lere sabit iç adres verilirse `--forwarded-allow-ips` yalnızca o adresle sınırlanabilir.
+Öneri: Proxy'lere sabit iç adres verilirse `--forwarded-allow-ips` yalnızca o adresle sınırlanabilir.
 
 ### G-08 MQTT şifrelemesi (NFR-04)
 
-- **Erişim denetimi:** Aracı anonim bağlantıyı kabul etmez (`allow_anonymous false`). Her servisin kendi kullanıcısı ve konu bazında yetkisi vardır (`mosquitto/acl`).
-- **Geliştirme ortamı:** 1883 yalnızca 127.0.0.1'e açıktır.
-- **Üretim:** MQTT dışarıya hiç açılmaz; trafik yalnızca Docker iç ağındadır.
-- **Tarayıcı trafiği:** Üretimde HTTPS (TLS 1.2+/1.3, HTTP/3) ile şifrelenir.
+- Erişim denetimi: Aracı anonim bağlantıyı kabul etmez (`allow_anonymous false`). Her servisin kendi kullanıcısı ve konu bazında yetkisi vardır (`mosquitto/acl`).
+- Geliştirme ortamı: 1883 yalnızca 127.0.0.1'e açıktır.
+- Üretim: MQTT dışarıya hiç açılmaz; trafik yalnızca Docker iç ağındadır.
+- Tarayıcı trafiği: Üretimde HTTPS (TLS 1.2+/1.3, HTTP/3) ile şifrelenir.
 
 Gerçek sahadaki ölçerler bağlanacaksa MQTT 8883 portundan TLS ile açılmalı ve cihaz başına kullanıcı ve ACL tanımlanmalıdır (README, "Bulut dağıtımı"). Bu, projenin kapsamındaki simülatör için gerekli değildir.
 
@@ -133,6 +133,6 @@ Gerçek sahadaki ölçerler bağlanacaksa MQTT 8883 portundan TLS ile açılmal�
 
 ## Bundan sonrası için öneriler
 
-1. **Sürekli bağımlılık taraması:** `.github/workflows/test.yml` her değişiklikte testleri çalıştırır. GitHub'ın Dependabot uyarıları açılırsa yeni açıklar kendiliğinden bildirilir.
-2. **Yedeklerin şifrelenmesi:** Yedekler başka bir yere kopyalanacaksa `deploy/yedek.sh` çıktısı şifrelenmelidir (ör. `age` ya da `gpg`).
-3. **İki adımlı doğrulama:** Sistem yöneticisi hesabı için iki adımlı doğrulama, kapsam dışı bir iyileştirmedir.
+1. Sürekli bağımlılık taraması: `.github/workflows/test.yml` her değişiklikte testleri çalıştırır. GitHub'ın Dependabot uyarıları açılırsa yeni açıklar kendiliğinden bildirilir.
+2. Yedeklerin şifrelenmesi: Yedekler başka bir yere kopyalanacaksa `deploy/yedek.sh` çıktısı şifrelenmelidir (ör. `age` ya da `gpg`).
+3. İki adımlı doğrulama: Sistem yöneticisi hesabı için iki adımlı doğrulama, kapsam dışı bir iyileştirmedir.

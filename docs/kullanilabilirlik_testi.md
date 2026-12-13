@@ -1,9 +1,9 @@
 # H5 kullanılabilirlik denemesi (görev tabanlı)
 
-**Hedef (Rapor H5):** Operatör rolündeki bir kullanıcının temel görevleri yardımsız tamamlaması. Rapor (§3.8)
-en az beş katılımcıyla görev tabanlı bir deneme öngörür; ölçülen değer görevlerin **yardımsız tamamlanma oranıdır**.
+Hedef (Rapor H5): Operatör rolündeki bir kullanıcının temel görevleri yardımsız tamamlaması. Rapor (§3.8)
+en az beş katılımcıyla görev tabanlı bir deneme öngörür; ölçülen değer görevlerin yardımsız tamamlanma oranıdır.
 
-**Başarı ölçütü** (rapor bir eşik vermez; bu projenin tanımı): en az 5 katılımcı; her görev katılımcıların en az
+Başarı ölçütü (rapor bir eşik vermez; bu projenin tanımı): en az 5 katılımcı; her görev katılımcıların en az
 %80'i tarafından yardımsız tamamlanır ve tüm denemelerde yardımsız tamamlanma oranı en az %80'dir.
 
 Bu deneme gerçek kişilerle yapılmalıdır; geliştiricinin kendi denemesi H5 kanıtı sayılmaz.
@@ -11,13 +11,13 @@ Bu deneme gerçek kişilerle yapılmalıdır; geliştiricinin kendi denemesi H5 
 ## Hazırlık (oturum başına ~5 dk)
 
 1. Katılımcılar sistemi daha önce kullanmamış olmalı. Mümkünse en az biri fabrika/üretim ortamından olsun.
-2. Her katılımcı için **operatör** rolünde bir hesap açın (Yönetim → Kullanıcılar), ör. `katilimci1@fabrika.local`.
+2. Her katılımcı için operatör rolünde bir hesap açın (Yönetim → Kullanıcılar), ör. `katilimci1@fabrika.local`.
    Deneme bitince hesabı pasifleştirin.
 3. Sistemde en az bir günlük veri olmalı (G2 "dünkü maliyet" için) ve tarifede fiyat tanımlı olmalı.
-4. Oturumdan hemen önce bir mühendis hesabıyla **Yönetim → Senaryolar** sekmesinden:
-   * `ENJ-01` üzerinde **Arıza** (varsayılan 5 dk) başlatın → G1 için arızalı makine ve G3 için açık bir AR-02 alarmı oluşur.
+4. Oturumdan hemen önce bir mühendis hesabıyla Yönetim → Senaryolar sekmesinden:
+   * `ENJ-01` üzerinde Arıza (varsayılan 5 dk) başlatın → G1 için arızalı makine ve G3 için açık bir AR-02 alarmı oluşur.
    Önceki katılımcının onayladığı alarm kapanmış olmalı; her oturumda yeni bir arıza başlatın.
-5. Katılımcının tarayıcısında operatör hesabıyla oturum açık, **Genel bakış** sayfası ekranda olsun.
+5. Katılımcının tarayıcısında operatör hesabıyla oturum açık, Genel bakış sayfası ekranda olsun.
 6. Bir gözlemci süre tutar ve notları `docs/h5_sonuclar.csv` dosyasına girer (şablon: `docs/h5_sonuclar_sablon.csv`).
 
 ## Yönerge (katılımcıya okunur)
@@ -27,7 +27,7 @@ Bu deneme gerçek kişilerle yapılmalıdır; geliştiricinin kendi denemesi H5 
 > görevi bırakmak isterseniz söylemeniz yeterli."
 
 Gözlemci görevi kartla verir, yol göstermez. Katılımcı 3 dakikada tamamlayamaz ya da takılıp yardım isterse
-gözlemci **bir** ipucu verebilir: bu durumda sonuç `yardimli` olur. İpucuyla da tamamlanamazsa `basarisiz`.
+gözlemci bir ipucu verebilir: bu durumda sonuç `yardimli` olur. İpucuyla da tamamlanamazsa `basarisiz`.
 
 ## Görevler
 
@@ -39,7 +39,7 @@ gözlemci **bir** ipucu verebilir: bu durumda sonuç `yardimli` olur. İpucuyla 
 | G4 | "PRS-01 makinesi son bir saatte en fazla kaç kW çekti?" | Grafikteki tepe değer (±%10) söylenir | Genel bakış → PRS-01 kartı → Güç tüketimi grafiği → "1 saat" |
 | G5 | "Bu vardiyada OEE'si en düşük olan hat hangisi?" | OEE ve üretim sayfasındaki en düşük hat söylenir | OEE ve üretim → "Hat ve tesis" tablosu |
 
-Her görevden sonra **Tek Kolaylık Sorusu (SEQ)** sorulur: "Bu görev ne kadar kolaydı? 1 = çok zor, 7 = çok kolay."
+Her görevden sonra Tek Kolaylık Sorusu (SEQ) sorulur: "Bu görev ne kadar kolaydı? 1 = çok zor, 7 = çok kolay."
 
 ## Kayıt
 

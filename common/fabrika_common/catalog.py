@@ -80,7 +80,6 @@ SELECT s.id, s.line_id FROM ambient_stations s JOIN lines l ON l.id = s.line_id
 WHERE s.is_active AND l.is_active ORDER BY s.id
 """
 
-# --------------------------------------------------------------------------- tohum verisi
 STATIC_MACHINES: tuple[MachineSpec, ...] = (
     MachineSpec("CNC-01", "CNC torna", "hat1", 15, 45, 1),
     MachineSpec("CNC-02", "CNC freze", "hat1", 22, 60, 2),
@@ -100,7 +99,7 @@ def static_catalog() -> Catalog:
     return Catalog({m.code: m for m in STATIC_MACHINES}, dict(STATIC_STATIONS))
 
 
-# Geriye dönük uyumluluk (testler ve eski içe aktarmalar)
+# Eski adlar (testler bunları kullanıyor)
 MACHINES = STATIC_MACHINES
 AMBIENT_STATIONS = STATIC_STATIONS
 MACHINE_BY_CODE: dict[str, MachineSpec] = {m.code: m for m in STATIC_MACHINES}

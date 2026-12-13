@@ -8,19 +8,10 @@ Yöntem: yüzdelik tabanlı sapma skoru
 - x: makinenin son tamamlanmış dakikadaki ortalama gücü.
 - Taban: aynı makinenin aynı durumdaki (çalışıyor / beklemede) son 2 saatteki dakikaları.
 - Durumun dakika içinde değiştiği dakikalar (ör. çalışıyor → beklemede) skorlanmaz ve tabana girmez.
-- s = ±1: taban dakikalarının %80'inin kaldığı aralığın (P10–P90) sınırı.
-- |s| > 2 olan dakika "olağan dışı" diye işaretlenir: değer medyandan bu sınırın iki katı uzakta demektir.
-- P90 (P97,5 yerine): son 2 saatte sapma tekrarlansa da (tabanın %10'una kadar) sınır yükselmez.
-- Yüzdelikler uç değerlerden az etkilenir; tabandaki tek tük arıza dakikaları ölçütü bozmaz.
-- Kayan taban, vardiya içindeki yük değişimine uyum sağlar.
+- s = ±1: taban dakikalarının %80'inin kaldığı aralığın (P10–P90) sınırı; |s| > 2 olağan dışı sayılır.
+- P90 kullanıldığı için sapma son 2 saatte tekrarlansa da (tabanın %10'una kadar) sınır yükselmez.
 
-Neden z-skoru değil: Makinelerin çalışırken çektiği güç dar bir çan eğrisi değildir; yük oranı nominalin
-%50–100'ü arasında sürekli gezinir. Medyan mutlak sapmaya dayalı değiştirilmiş z-skoru (Iglewicz ve Hoaglin)
-bu yaygın dağılımda %121'lik aşırı yükü bile çoğu zaman eşiğin altında bıraktı.
-`scripts/anomali_degerlendirme.py` iki yöntemi simülatör modeliyle karşılaştırır (README, sapma 28).
-
-Makine öğrenmesi modeli yerine bu istatistiksel ölçütün seçilmesinin gerekçesi README'de (sapma 28).
-Skor alarm üretmez; makine detayında ve genel bakışta işaret olarak gösterilir (kural tabanlı alarmların yanında).
+Skor alarm üretmez, yalnızca ekranda gösterilir. Yöntem karşılaştırması: scripts/anomali_degerlendirme.py
 """
 from __future__ import annotations
 

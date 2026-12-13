@@ -40,7 +40,7 @@ def kinds(events):
     return [(ev.kind, ev.rule_id, ev.machine_id) for ev in events]
 
 
-# ---------------------------------------------------------------- AR-01
+# AR-01
 def test_ar01_60_sn_dolmadan_acilmaz(eng):
     assert feed_power(eng, "PRS-01", 0, 60, 36.3) == []          # 59 sn boyunca %121
     ev = eng.energy("PRS-01", t(60), 36.3, 0.92)
@@ -69,7 +69,7 @@ def test_veri_kaybi_suresi_kosula_sayilmaz(eng):
     assert eng.energy("PRS-01", t(70), 36.3, 0.92) == []
 
 
-# ---------------------------------------------------------------- AR-02 / AR-04
+# AR-02 / AR-04
 def test_ar02_aninda_acilir_durum_degisince_kapanir(eng):
     assert eng.production("PRS-01", t(0), "calisiyor") == []
     ev = eng.production("PRS-01", t(5), "ariza")
@@ -87,7 +87,7 @@ def test_ar04_30_dk_beklemede(eng):
     assert kinds(eng.production("PRS-01", t(1805), "calisiyor")) == [("kapat", "AR-04", "PRS-01")]
 
 
-# ---------------------------------------------------------------- AR-03
+# AR-03
 def test_ar03_yalnizca_calisirken(eng):
     eng.production("PRS-01", t(0), "beklemede")
     assert feed_power(eng, "PRS-01", 0, 400, 9.0, pf=0.75) == []  # beklemedeyken düşük cos φ normaldir
@@ -107,7 +107,7 @@ def test_ar03_durum_gondermeyen_yardimci_sistem(eng):
     assert kinds(eng.energy("KMP-01", t(300), 30.0, 0.80)) == [("ac", "AR-03", "KMP-01")]
 
 
-# ---------------------------------------------------------------- AR-05
+# AR-05
 def test_ar05_veri_yok(eng):
     feed_power(eng, "PRS-01", 0, 10, 20.0)
     eng.energy("KMP-01", t(35), 20.0, 0.9)
@@ -129,7 +129,6 @@ def test_ar05_yeni_makineye_tolerans(eng):
     assert kinds(eng.tick(t(131))) == [("ac", "AR-05", "PRS-02")]
 
 
-# ---------------------------------------------------------------- yapılandırma
 def test_kural_devre_disi_acik_alarmi_kapatir(eng):
     eng.production("PRS-01", t(0), "ariza")
     rules = dict(RULES, **{"AR-02": replace(RULES["AR-02"], enabled=False)})
@@ -163,7 +162,7 @@ def test_bilinmeyen_makine_yok_sayilir(eng):
     assert eng.production("XXX-01", t(0), "ariza") == []
 
 
-# ---------------------------------------------------------------- API kural doğrulaması ve e-posta
+# API kural doğrulaması ve e-posta
 from fastapi import HTTPException  # noqa: E402
 
 from analysis.notify import build_message  # noqa: E402

@@ -66,7 +66,6 @@ class Simulator:
         self.current_shift_start: datetime | None = None
         self.client = self._make_client()
 
-    # ------------------------------------------------------------------ MQTT
     def _make_client(self) -> mqtt.Client:
         s = mqtt_settings()
         client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="fabrika-simulator")
@@ -176,7 +175,6 @@ class Simulator:
         payload = {"v": SCHEMA_VERSION, "ts": payload.pop("ts"), "seq": self._next_seq(topic), **payload}
         self.client.publish(topic, json.dumps(payload, ensure_ascii=False), qos=1)
 
-    # ------------------------------------------------------------------ döngü
     async def run(self) -> None:
         log.info("Simülasyon başladı: %d makine, %d istasyon, vardiyalar=%s",
                  len(self.machines), len(self.catalog.stations),

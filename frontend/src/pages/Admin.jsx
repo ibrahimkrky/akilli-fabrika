@@ -34,7 +34,6 @@ export default function Admin() {
     <div className="page">
       <div className="page-head"><h1>Yönetim</h1></div>
       <nav className="subnav">
-        {/* Mutlak adres: react-router 7'de yıldızlı rota (/yonetim/*) içindeki göreli bağlantı, o anki sekmeye eklenirdi */}
         {tabs.map((t) => <NavLink key={t.to} to={`/yonetim/${t.to}`}>{t.label}</NavLink>)}
       </nav>
       <Card>

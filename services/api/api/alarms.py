@@ -102,7 +102,6 @@ async def ack_alarm(alarm_id: int, user=Depends(require("alarm_onayla"))):
     return (await fetch(f"{ALARM_SELECT} WHERE a.id = %s", (alarm_id,)))[0]
 
 
-# ------------------------------------------------------------------------------------ kurallar
 RULE_COLS = "id, name, severity, open_threshold, close_threshold, duration_s, enabled, description, updated_at"
 # Kural türü eşiklerin anlamını belirler: güç oranı (P/P_nom), güç faktörü, ya da eşiksiz durum/süre kuralı
 RULE_KIND = {"AR-01": "oran", "AR-03": "guc_faktoru"}

@@ -78,7 +78,6 @@ class EmailNotifier:
         if self.enabled:
             self.queue.put(alarm_id)
 
-    # ------------------------------------------------------------------ iş parçacığı
     def _worker(self) -> None:
         while True:
             alarm_id = self.queue.get()

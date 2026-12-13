@@ -38,7 +38,6 @@ class LiveHub:
         self.sim_status: dict | None = None
         self.sim_status_at: float | None = None
 
-    # ---------------------------------------------------------------- yaşam döngüsü
     async def start(self) -> None:
         self.loop = asyncio.get_running_loop()
         self.queue = asyncio.Queue(maxsize=10_000)
@@ -66,7 +65,7 @@ class LiveHub:
             raise RuntimeError("MQTT istemcisi hazır değil")
         self.client.publish(topic, json.dumps(payload, ensure_ascii=False), qos=1, retain=retain)
 
-    # ---------------------------------------------------------------- MQTT -> kuyruk
+    # MQTT -> kuyruk
     def _on_connect(self, client, userdata, flags, reason_code, properties) -> None:
         if reason_code.is_failure:
             log.error("MQTT bağlantısı reddedildi: %s", reason_code)
@@ -99,7 +98,7 @@ class LiveHub:
             self.queue.get_nowait()   # yavaş istemcide en eskiyi at (canlı veri)
         self.queue.put_nowait(text)
 
-    # ---------------------------------------------------------------- PostgreSQL NOTIFY -> kuyruk
+    # PostgreSQL NOTIFY -> kuyruk
     async def _listen_alarms(self) -> None:
         delay = 1.0
         while True:
@@ -119,7 +118,7 @@ class LiveHub:
                 await asyncio.sleep(delay)
                 delay = min(delay * 2, 30)
 
-    # ---------------------------------------------------------------- kuyruk -> WebSocket
+    # kuyruk -> WebSocket
     async def _broadcast_loop(self) -> None:
         assert self.queue
         while True:

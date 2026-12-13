@@ -5,7 +5,7 @@
   * Geçerli mesaj zaman serisi tablosuna yazılır (FR-04); (makine, tip, zaman) tekrarları yok sayılır (NFR-03).
   * Mesajlar gruplar hâlinde yazılır: 20 ms içinde gelenler (en fazla 500) tek veritabanı işleminde. Mesaj başına
     ayrı işlem saniyede ~350 mesajda tıkanıyordu (yük testi, 500 ölçüm noktası); grupla 1000 nokta karşılanır.
-  * PUBACK yalnızca veritabanı yazımı onaylandıktan SONRA gönderilir (manual_ack). Servis yazımdan önce
+  * PUBACK yalnızca veritabanı yazımı onaylandıktan sonra gönderilir (manual_ack). Servis yazımdan önce
     çökerse aracı mesajı yeniden gönderir; tekrar gelen mesaj tekilleştirme ile tek kayıt olur.
   * Doğrulanan veri 'dogrulanmis/...' konusuna yeniden yayınlanır; API bunu WebSocket'e iletir
     (Şekil 3.1 ok 4: veritabanı beklenmeden canlı yol).
@@ -84,7 +84,6 @@ class Ingestion:
         self.client.reconnect_delay_set(1, 30)
         self.mqtt = s
 
-    # ------------------------------------------------------------- veritabanı
     def db(self) -> psycopg.Connection:
         if self.conn is None or self.conn.closed:
             self.conn = retry(lambda: psycopg.connect(db_dsn(), autocommit=False), "Veritabanı bağlantısı", log)
@@ -113,7 +112,6 @@ class Ingestion:
                 conn.rollback()
                 raise
 
-    # ---------------------------------------------------------------- katalog
     def load_catalog(self) -> None:
         """Etkin makine ve istasyonları veritabanından okur (Yönetim sayfasındaki değişiklikler)."""
         conn = self.db()
@@ -148,7 +146,6 @@ class Ingestion:
             log.warning("Katalog yenilenemedi: %s", exc)
             return False
 
-    # ------------------------------------------------------------------ MQTT
     def on_connect(self, client, userdata, flags, reason_code, properties) -> None:
         if reason_code.is_failure:
             log.error("MQTT bağlantısı reddedildi: %s", reason_code)
@@ -160,7 +157,6 @@ class Ingestion:
         # MQTT iş parçacığı yalnızca kuyruğa ekler; yazım ve PUBACK işçi döngüsündedir (run).
         self.queue.put(Incoming(msg.topic, msg.payload, msg.mid, msg.qos, datetime.now(timezone.utc)))
 
-    # ------------------------------------------------------------- toplu işleme
     def next_batch(self) -> list[Incoming]:
         """İlk mesajı bekler, ardından BATCH_WAIT_S içinde gelenleri (en fazla BATCH_MAX) toplar."""
         batch = [self.queue.get()]

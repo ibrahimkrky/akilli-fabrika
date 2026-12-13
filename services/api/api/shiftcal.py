@@ -80,7 +80,6 @@ async def ensure_calendar() -> None:
         log.info("Vardiya takvimi VARDIYALAR'dan oluşturuldu: %s", ", ".join(f"{s.name} {s.hours}" for s in shifts))
 
 
-# ------------------------------------------------------------------------------------ okuma
 @router.get("/calendar")
 async def get_shift_calendar():
     """Plan sürümleri (geçmiş, geçerli, planlı), çalışılmayan günler ve önümüzdeki 7 günün vardiyaları."""
@@ -105,7 +104,6 @@ async def get_shift_calendar():
     return {"timezone": str(TZ), "today": today, "versions": versions, "holidays": holidays, "upcoming": upcoming}
 
 
-# ------------------------------------------------------------------------------------ plan sürümleri
 class ShiftIn(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     start: str = Field(description="Başlangıç, ör. 08:00")
@@ -178,7 +176,6 @@ async def delete_version(calendar_id: int, user=Depends(require("vardiya_yonet")
     return {"deleted": calendar_id}
 
 
-# ------------------------------------------------------------------------------------ çalışılmayan günler
 class HolidayIn(BaseModel):
     day: date
     name: str = Field(min_length=2, max_length=80)

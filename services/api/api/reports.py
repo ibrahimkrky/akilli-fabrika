@@ -127,7 +127,6 @@ def base_report(p: Params) -> Report:
                   filters=[("Makine", p.machine)] if p.machine else [])
 
 
-# ------------------------------------------------------------------------------ enerji ve maliyet
 async def build_energy(p: Params) -> Report:
     bucket = RESOLUTIONS["enerji"][p.resolution][0]
     rows = await fetch(COST_BUCKETED, {"start": p.start, "end": p.end, "bucket": bucket, "tz": str(TZ)})
@@ -207,7 +206,6 @@ async def build_energy(p: Params) -> Report:
     return rep
 
 
-# ------------------------------------------------------------------------------ güç ölçümleri
 async def build_power(p: Params) -> Report:
     bucket = RESOLUTIONS["olcum"][p.resolution][0]
     params = {"start": p.start, "end": p.end, "bucket": bucket, "tz": str(TZ)}
@@ -289,7 +287,6 @@ async def build_power(p: Params) -> Report:
     return rep
 
 
-# ------------------------------------------------------------------------------ üretim ve OEE
 OEE_COLS = [
     Column("planned_s", "Planlı süre", "sure"), Column("run_s", "Çalışma", "sure"), Column("down_s", "Duruş", "sure"),
     Column("good", "İyi", "sayi", 0), Column("scrap", "Fire", "sayi", 0),
@@ -410,7 +407,6 @@ async def build_oee(p: Params) -> Report:
     return rep
 
 
-# ------------------------------------------------------------------------------ alarmlar
 async def build_alarms(p: Params) -> Report:
     where = "a.opened_at >= %(start)s AND a.opened_at < %(end)s"
     params: dict = {"start": p.start, "end": p.end}
@@ -473,7 +469,6 @@ async def build_alarms(p: Params) -> Report:
 BUILDERS = {"enerji": build_energy, "olcum": build_power, "oee": build_oee, "alarm": build_alarms}
 
 
-# ------------------------------------------------------------------------------ uçlar
 @router.get("")
 async def catalog():
     """Rapor türleri, çözünürlükleri ve en uzun sorgu aralıkları (arayüz formu bu yanıttan kurulur)."""

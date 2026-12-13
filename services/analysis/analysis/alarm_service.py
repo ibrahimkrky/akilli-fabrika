@@ -87,7 +87,6 @@ class AlarmService:
                 time.sleep(5)
             time.sleep(max(0.0, self.period - (time.monotonic() - started)))
 
-    # ------------------------------------------------------------------ kurulum
     def _init(self) -> None:
         assert self.conn
         now = datetime.now(timezone.utc)
@@ -122,7 +121,6 @@ class AlarmService:
         machines = {r["id"]: MachineInfo(r["id"], float(r["nominal_kw"]), r["has_state"]) for r in cur.execute(MACHINES_SQL)}
         self._pending += self.engine.set_rules(rules, now) + self.engine.set_machines(machines, now)
 
-    # ------------------------------------------------------------------ periyodik adım
     def _step(self) -> None:
         assert self.conn and self.engine
         eng = self.engine

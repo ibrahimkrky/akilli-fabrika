@@ -79,7 +79,6 @@ def require(permission: str):
     return dependency
 
 
-# ------------------------------------------------------------------------------------ uçlar
 class LoginIn(BaseModel):
     email: str = Field(min_length=3, max_length=200)
     password: str = Field(min_length=1, max_length=200)

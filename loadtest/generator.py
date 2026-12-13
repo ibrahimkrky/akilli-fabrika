@@ -51,7 +51,6 @@ def percentile(values: list[float], p: float) -> float | None:
     return s[k]
 
 
-# ------------------------------------------------------------------------------------ veritabanı
 def dsn() -> str:
     return (f"host={os.environ['POSTGRES_HOST']} dbname={os.environ['POSTGRES_DB']} "
             f"user={os.environ['POSTGRES_USER']} password={os.environ['POSTGRES_PASSWORD']}")
@@ -74,7 +73,6 @@ def stored_count(start: datetime, end: datetime) -> int:
                             (start, end)).fetchone()[0]
 
 
-# ------------------------------------------------------------------------------------ yayın
 class Publisher:
     def __init__(self) -> None:
         self.clients = []
@@ -117,7 +115,6 @@ class Publisher:
             c.disconnect()
 
 
-# ------------------------------------------------------------------------------------ WebSocket ölçümü
 class Receiver:
     def __init__(self) -> None:
         self.latencies: list[float] = []
@@ -160,7 +157,6 @@ class Receiver:
             return out
 
 
-# ------------------------------------------------------------------------------------ akış
 async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--adimlar", default="100,250,500,1000", help="ölçüm noktası sayıları")

@@ -24,7 +24,6 @@ if [[ $EUID -ne 0 ]]; then
   exit 1
 fi
 
-# ---------------------------------------------------------------- 1. Docker
 if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; then
   echo "Docker kuruluyor…"
   apt-get update -q
@@ -32,7 +31,6 @@ if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; t
   systemctl enable --now docker
 fi
 
-# ---------------------------------------------------------------- 2. Güvenlik duvarı
 if command -v ufw >/dev/null; then
   ufw allow 22/tcp >/dev/null
   ufw allow 80/tcp >/dev/null
@@ -42,7 +40,6 @@ if command -v ufw >/dev/null; then
   echo "Güvenlik duvarı: yalnızca 22, 80, 443 açık"
 fi
 
-# ---------------------------------------------------------------- 3. .env
 rand() { openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c "$1"; }
 set_env() {   # set_env ANAHTAR değer: .env içindeki satırı değiştirir (değerdeki özel karakterler korunur)
   local key=$1 value=$2
@@ -87,7 +84,6 @@ else
   echo ".env zaten var; değiştirilmedi."
 fi
 
-# ---------------------------------------------------------------- 4. Başlat
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.prod.yml)
 "${COMPOSE[@]}" up -d --build --remove-orphans
 
@@ -102,7 +98,6 @@ for _ in $(seq 1 60); do
   sleep 3
 done
 
-# ---------------------------------------------------------------- 5. Yedek
 CRON=/etc/cron.d/fabrika-yedek
 echo "0 3 * * * root ${ROOT}/deploy/yedek.sh >> /var/log/fabrika-yedek.log 2>&1" > "$CRON"
 chmod 644 "$CRON"

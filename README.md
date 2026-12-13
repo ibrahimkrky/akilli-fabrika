@@ -6,8 +6,8 @@ Bu depo, raporda tasarlanan sistemin uygulamasıdır. Proje iki parçada gelişt
 
 | Parça | Kapsam | Durum |
 |---|---|---|
-| **1 (Sprint 1–3)** | Docker iskeleti, mesaj sözleşmesi, veritabanı şeması, simülatör, MQTT, veri alma servisi, analiz servisi (OEE, kWh/adet), REST API + WebSocket, arayüz (genel bakış, makine detayı, enerji, OEE) | ✅ Tamamlandı |
-| **2 (Sprint 4–6)** | ✅ Giriş (JWT) ve roller, Yönetim sayfası: makine/hat/kullanıcı CRUD'u ve değişiklik kaydı, dinamik makine kataloğu<br>✅ Alarm motoru (AR-01…05, histerezis, onay), kritik alarm e-postası, Alarmlar sayfası, kural eşiklerinin arayüzden yönetimi<br>✅ Tarife ve maliyet (fiyat sürümleri, dilim bazında maliyet, Enerji ve maliyet sayfası)<br>✅ Raporlar: enerji-maliyet, güç ölçümleri, üretim-OEE, alarm; ekranda önizleme, CSV ve PDF<br>✅ Vardiya takvimi: haftanın günlerine göre plan, plan sürümleri, çalışılmayan günler<br>✅ Arayüzden senaryo başlatma (Yönetim → Senaryolar), süren senaryoların izlenmesi<br>✅ Yük ve gecikme testi (H1, H2): 1000 ölçüm noktasına kadar, yalıtılmış test ortamında<br>✅ Kullanılabilirlik denemesi (H5) protokolü, sonuç şablonu ve hesap betiği — **katılımcılarla oturumlar yapılmalı**<br>✅ Bulut dağıtımı: üretim compose dosyası (HTTPS, Caddy), kurulum ve yedek betikleri (yerelde denendi; gerçek bulut sunucusunda denenmedi)<br>✅ Anomali skoru (FR-13, opsiyonel) ve ML kararı<br>✅ Sürekli entegrasyon: her değişiklikte testler, arayüz derlemesi ve uçtan uca duman testi (GitHub Actions)<br>✅ Güvenlik gözden geçirmesi ([docs/guvenlik_incelemesi.md](docs/guvenlik_incelemesi.md))<br>✅ Kullanım kılavuzu ([docs/kullanim_kilavuzu.md](docs/kullanim_kilavuzu.md)) | ✅ Tamamlandı (H5 oturumları bekliyor) |
+| 1 (Sprint 1–3) | Docker iskeleti, mesaj sözleşmesi, veritabanı şeması, simülatör, MQTT, veri alma servisi, analiz servisi (OEE, kWh/adet), REST API + WebSocket, arayüz (genel bakış, makine detayı, enerji, OEE) | Tamamlandı |
+| 2 (Sprint 4–6) | Giriş (JWT) ve roller, Yönetim sayfası: makine/hat/kullanıcı CRUD'u ve değişiklik kaydı, dinamik makine kataloğu<br>Alarm motoru (AR-01…05, histerezis, onay), kritik alarm e-postası, Alarmlar sayfası, kural eşiklerinin arayüzden yönetimi<br>Tarife ve maliyet (fiyat sürümleri, dilim bazında maliyet, Enerji ve maliyet sayfası)<br>Raporlar: enerji-maliyet, güç ölçümleri, üretim-OEE, alarm; ekranda önizleme, CSV ve PDF<br>Vardiya takvimi: haftanın günlerine göre plan, plan sürümleri, çalışılmayan günler<br>Arayüzden senaryo başlatma (Yönetim → Senaryolar), süren senaryoların izlenmesi<br>Yük ve gecikme testi (H1, H2): 1000 ölçüm noktasına kadar, yalıtılmış test ortamında<br>Kullanılabilirlik denemesi (H5) protokolü, sonuç şablonu ve hesap betiği — katılımcılarla oturumlar yapılmalı<br>Bulut dağıtımı: üretim compose dosyası (HTTPS, Caddy), kurulum ve yedek betikleri (yerelde denendi; gerçek bulut sunucusunda denenmedi)<br>Anomali skoru (FR-13, opsiyonel) ve ML kararı<br>Sürekli entegrasyon: her değişiklikte testler, arayüz derlemesi ve uçtan uca duman testi (GitHub Actions)<br>Güvenlik gözden geçirmesi ([docs/guvenlik_incelemesi.md](docs/guvenlik_incelemesi.md))<br>Kullanım kılavuzu ([docs/kullanim_kilavuzu.md](docs/kullanim_kilavuzu.md)) | Tamamlandı (H5 oturumları bekliyor) |
 
 ## Hızlı başlangıç
 
@@ -24,7 +24,7 @@ docker compose up -d --build  # tek komutla kurulum (NFR-05)
 - Gönderilen alarm e-postaları (geliştirme, Mailpit): http://localhost:8025
 - Ekranların rollere göre kullanımı: [docs/kullanim_kilavuzu.md](docs/kullanim_kilavuzu.md)
 
-İlk açılışta `.env` dosyasındaki `ILK_YONETICI_EMAIL` / `ILK_YONETICI_PAROLA` ile bir sistem yöneticisi oluşturulur (yalnızca hiç yönetici yoksa). Giriş yaptıktan sonra parolayı sol alttaki **Parola** bağlantısından değiştirin. `JWT_SECRET` en az 32 karakter olmalıdır; örnek dosyadaki değerle API başlamaz. Üretim için:
+İlk açılışta `.env` dosyasındaki `ILK_YONETICI_EMAIL` / `ILK_YONETICI_PAROLA` ile bir sistem yöneticisi oluşturulur (yalnızca hiç yönetici yoksa). Giriş yaptıktan sonra parolayı sol alttaki Parola bağlantısından değiştirin. `JWT_SECRET` en az 32 karakter olmalıdır; örnek dosyadaki değerle API başlamaz. Üretim için:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(48))"   # JWT_SECRET
@@ -36,7 +36,7 @@ Durdurmak için `docker compose down`, verileri de silmek için `docker compose 
 
 ### Senaryo başlatma (Rapor Tablo 3.8)
 
-Senaryolar arayüzde **Yönetim → Senaryolar** sekmesinden başlatılır (makine mühendisi ve sistem yöneticisi). Sekme senaryoları, tetikledikleri alarmı, süren senaryoları kalan süreleriyle ve son başlatılanları gösterir. Tüm makinelerde alarm üreten bir senaryo onay ister. Her başlatma değişiklik kaydına yazılır. Simülatör süren senaryoları `kontrol/simulator/durum` konusuna 5 sn'de bir kalıcı mesaj olarak yayınlar.
+Senaryolar arayüzde Yönetim → Senaryolar sekmesinden başlatılır (makine mühendisi ve sistem yöneticisi). Sekme senaryoları, tetikledikleri alarmı, süren senaryoları kalan süreleriyle ve son başlatılanları gösterir. Tüm makinelerde alarm üreten bir senaryo onay ister. Her başlatma değişiklik kaydına yazılır. Simülatör süren senaryoları `kontrol/simulator/durum` konusuna 5 sn'de bir kalıcı mesaj olarak yayınlar.
 
 Aynı komutlar betikle de gönderilebilir:
 
@@ -121,7 +121,7 @@ Ayrıntılı alan kuralları `common/fabrika_common/schemas.py` dosyasında. Bu 
 
 ## Roller ve Yönetim sayfası
 
-Ölçüm yapılandırması (makine, hat, kullanıcı) arayüzdeki **Yönetim** sayfasından yapılır. Her değişiklik eski ve yeni değerleriyle `audit_log` tablosuna yazılır ve **Değişiklik kaydı** sekmesinde görünür.
+Ölçüm yapılandırması (makine, hat, kullanıcı) arayüzdeki Yönetim sayfasından yapılır. Her değişiklik eski ve yeni değerleriyle `audit_log` tablosuna yazılır ve Değişiklik kaydı sekmesinde görünür.
 
 | Rol | Ekranlar | Raporlar | Vardiya takvimi | Senaryo başlatma | Alarm onayı | Alarm kuralları | Tarife | Makine CRUD'u | Hat CRUD'u | Kullanıcı CRUD'u | Değişiklik kaydı |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -131,18 +131,18 @@ Ayrıntılı alan kuralları `common/fabrika_common/schemas.py` dosyasında. Bu 
 | Sistem yöneticisi | Tümü | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 
 Kurallar:
-- **Kullanımdan kalkan kayıt pasifleştirilir.** Geçmiş ölçümler ve OEE geçmişi kalır; pasif makinenin yeni mesajları reddedilir. Pasif kaydın kodu yeniden kullanılamaz.
-- **Yanlışlıkla eklenen kayıt kalıcı olarak silinebilir.** Bunun için kayıt önce pasifleştirilmelidir.
+- Kullanımdan kalkan kayıt pasifleştirilir. Geçmiş ölçümler ve OEE geçmişi kalır; pasif makinenin yeni mesajları reddedilir. Pasif kaydın kodu yeniden kullanılamaz.
+- Yanlışlıkla eklenen kayıt kalıcı olarak silinebilir. Bunun için kayıt önce pasifleştirilmelidir.
   - Makine silinince ölçümleri, alarmları, anomali skorları ve OEE kayıtları da silinir. Dakikalık özet yenilenir, böylece kod yeniden kullanılabilir.
   - En eski verisi 7 günden eski olan makine silinemez. Bu veriler raporlarda ve hat toplamlarında kullanılmış sayılır; 7 gün aynı zamanda sıkıştırma sınırıdır.
   - Hat yalnızca kayıtlı makinesi (pasifler dahil) ve ortam istasyonu yoksa silinebilir.
   - Silme işlemi değişiklik kaydında kalır.
 - Makine kodu `PRS-02` biçimindedir; MQTT konusundaki karşılığı `prs02` olur. Üretim makinesi için ideal çevrim süresi zorunludur. Makine üretim hattı ile yardımcı sistemler arasında taşınamaz, çünkü OEE geçmişi anlamsızlaşır.
-- **Hat sırası önemlidir:** hattın çıktısı en büyük sıradaki makinenin iyi adedidir (sapma 7).
+- Hat sırası önemlidir: hattın çıktısı en büyük sıradaki makinenin iyi adedidir (sapma 7).
 - Etkin makinesi olan hat pasifleştirilemez. Son etkin sistem yöneticisi pasifleştirilemez ve rolü düşürülemez.
 - Oturum `httpOnly`, `SameSite=Strict` çerezde tutulur ve 8 saat geçerlidir. Rol ve hesap durumu her istekte veritabanından okunur, bu yüzden pasifleştirilen kullanıcının oturumu hemen geçersizleşir. Aynı adresten 5 dakikada 5 hatalı girişten sonra giriş geçici olarak engellenir.
 
-**Dinamik katalog:** veritabanı makine listesinin tek kaynağıdır.
+Dinamik katalog: veritabanı makine listesinin tek kaynağıdır.
 - Veri alma servisi kataloğu her 30 saniyede bir veritabanından okur. Bilinmeyen bir cihazdan mesaj gelirse hemen yeniden okur.
 - Simülatör veritabanına bağlanmaz. API, kataloğu `kontrol/katalog` konusuna kalıcı (retained) MQTT mesajı olarak yayınlar; bu, gerçek bir uç cihazın yapılandırma alma biçimidir.
 - Yönetim sayfasından eklenen bir makine yaklaşık 1 saniye içinde simülatörde, 3 saniye içinde veritabanında ve ekranda görünür (doğrulandı).
@@ -157,54 +157,54 @@ Kurallar:
 | AR-04 | Durum "beklemede" | 30 dk | durum değişir | Bilgi |
 | AR-05 | Makineden mesaj yok | 30 sn | mesaj yeniden gelir | Uyarı |
 
-Eşik, süre, önem ve etkinlik **Yönetim → Alarm kuralları** sekmesinden değiştirilir (makine mühendisi ve sistem yöneticisi). Değişiklik ~5 sn içinde uygulanır ve değişiklik kaydına yazılır. Devre dışı bırakılan kuralın açık alarmları kapanır.
+Eşik, süre, önem ve etkinlik Yönetim → Alarm kuralları sekmesinden değiştirilir (makine mühendisi ve sistem yöneticisi). Değişiklik ~5 sn içinde uygulanır ve değişiklik kaydına yazılır. Devre dışı bırakılan kuralın açık alarmları kapanır.
 
-**Nasıl çalışır:**
+Nasıl çalışır:
 - Motor (`services/analysis/analysis/alarms.py`) analiz servisinde, 2 sn periyotla ayrı bir iş parçacığında çalışır. Veritabanına yeni yazılan ölçümleri mesaj zamanına göre sırayla işler. Süre, koşulun kesintisiz sağlandığı ardışık örneklerin arasındaki zaman toplanarak ölçülür; iki örnek arasındaki boşluk en fazla 5 sn (üretim mesajında 15 sn) sayılır, yani veri kaybı süresi "koşul sürdü" kabul edilmez.
 - Açılma zamanı, koşulun sağlandığı ölçümün zamanıdır (AR-05'te son mesaj + 30 sn).
 - Olay yazımı ve `pg_notify('alarm', …)` aynı işlemdedir. API bu kanalı dinler (`LISTEN`) ve olayı WebSocket'e `{"tip": "alarm", …}` olarak iletir. Arayüzde bildirim çıkar; kenar çubuğu rozeti, genel bakış göstergesi ve makine kartları güncellenir.
 - Aynı kural ve makine için aynı anda tek açık alarm olabilir (veritabanında tekil indeks).
 - Servis yeniden başlarken açık alarmları yükler ve son 31 dakikanın ölçümlerini yeniden işleyerek süre sayaçlarını ısıtır. Önceki çalışmada işlenmiş zamana (`alarm_engine_state`) ait olaylar ikinci kez yazılmaz.
 
-**Yaşam döngüsü:** `acik` → (onay) `onaylandi` → (koşul biter) `kapandi`. Onay alarmı kapatmaz, sorumlunun alarmı gördüğünü kaydeder (kim, ne zaman). Koşul onaydan önce biterse alarm `kapandi` olur ve Geçmiş sekmesinden yine onaylanabilir.
+Yaşam döngüsü: `acik` → (onay) `onaylandi` → (koşul biter) `kapandi`. Onay alarmı kapatmaz, sorumlunun alarmı gördüğünü kaydeder (kim, ne zaman). Koşul onaydan önce biterse alarm `kapandi` olur ve Geçmiş sekmesinden yine onaylanabilir.
 
-**E-posta:** Kritik alarm açıldığında `ALARM_EPOSTA_ROLLERI` rollerindeki etkin kullanıcılara ve `ALARM_EPOSTA_EK_ALICILAR` adreslerine gönderilir. Gönderim motoru bekletmez; 3 kez yeniden denenir. Sonuç alarm kaydında (`notified_at`, `notify_error`) ve Alarmlar sayfasında görünür. Geliştirmede Mailpit kullanılır; gerçek sunucu için `.env` dosyasındaki `SMTP_*` değerlerini ayarlayın.
+E-posta: Kritik alarm açıldığında `ALARM_EPOSTA_ROLLERI` rollerindeki etkin kullanıcılara ve `ALARM_EPOSTA_EK_ALICILAR` adreslerine gönderilir. Gönderim motoru bekletmez; 3 kez yeniden denenir. Sonuç alarm kaydında (`notified_at`, `notify_error`) ve Alarmlar sayfasında görünür. Geliştirmede Mailpit kullanılır; gerçek sunucu için `.env` dosyasındaki `SMTP_*` değerlerini ayarlayın.
 
 ## Tarife ve enerji maliyeti (Rapor 3.6.2, Denklem 3.8, FR-08)
 
 Maliyet = Σ_d E_d · c_d. Varsayılan dilimler rapordaki üç zamanlı tarifedir: Gündüz 06–17, Puant 17–22, Gece 22–06 (yerel saat).
 
-- **Birim fiyatlar** Yönetim → Tarife sekmesinden girilir (işletme yöneticisi ve sistem yöneticisi). Kurulumda fiyat yoktur; fiyat girilene kadar maliyet "tanımlanmamış" görünür ve 0 TL sayılmaz.
-- **Fiyatlar geçerlilik tarihli sürümlerdir** (`tariff_prices`). Zam yeni bir sürüm olarak eklenir; önceki dönemlerin maliyeti eski fiyatla hesaplanmaya devam eder. İleri tarihli (planlı) ve geriye dönük (ör. fatura düzeltmesi) sürüm girilebilir. Hatalı sürüm silinebilir. Her işlem değişiklik kaydına yazılır.
-- **Dilim saatleri** aynı sekmeden değiştirilebilir. Dilimler 24 saati boşluksuz ve çakışmasız kapsamalıdır. Saatler sürümlenmez: değişiklik geçmiş maliyetleri de etkiler.
-- **Hesap:** dakikalık enerji (`telemetry_1m` sayaç farkı) dakikanın yerel saatine göre dilime, o anda geçerli fiyata eşlenir (`common/fabrika_common/queries.py`, `COST_BUCKETED`). Dilim sınırı veya zam saatin ortasında olsa da enerji doğru bölünür.
-- **Ekranlar:** Enerji ve maliyet sayfası (Bugün / Dün / Son 7 gün / Bu ay; hat, makine veya dilim bazında kWh ya da TL). Genel bakışta bugünkü maliyet, vardiya maliyeti ve birim ürün başına maliyet (vardiya maliyeti / hat çıktısı).
+- Birim fiyatlar Yönetim → Tarife sekmesinden girilir (işletme yöneticisi ve sistem yöneticisi). Kurulumda fiyat yoktur; fiyat girilene kadar maliyet "tanımlanmamış" görünür ve 0 TL sayılmaz.
+- Fiyatlar geçerlilik tarihli sürümlerdir (`tariff_prices`). Zam yeni bir sürüm olarak eklenir; önceki dönemlerin maliyeti eski fiyatla hesaplanmaya devam eder. İleri tarihli (planlı) ve geriye dönük (ör. fatura düzeltmesi) sürüm girilebilir. Hatalı sürüm silinebilir. Her işlem değişiklik kaydına yazılır.
+- Dilim saatleri aynı sekmeden değiştirilebilir. Dilimler 24 saati boşluksuz ve çakışmasız kapsamalıdır. Saatler sürümlenmez: değişiklik geçmiş maliyetleri de etkiler.
+- Hesap: dakikalık enerji (`telemetry_1m` sayaç farkı) dakikanın yerel saatine göre dilime, o anda geçerli fiyata eşlenir (`common/fabrika_common/queries.py`, `COST_BUCKETED`). Dilim sınırı veya zam saatin ortasında olsa da enerji doğru bölünür.
+- Ekranlar: Enerji ve maliyet sayfası (Bugün / Dün / Son 7 gün / Bu ay; hat, makine veya dilim bazında kWh ya da TL). Genel bakışta bugünkü maliyet, vardiya maliyeti ve birim ürün başına maliyet (vardiya maliyeti / hat çıktısı).
 
 ## Vardiya takvimi
 
-Vardiyalar OEE'nin planlı süresini, üretim sayaçlarının sıfırlandığı anı, "vardiya içinde" alarmlarını (AR-04) ve vardiya bazlı raporları belirler. Takvim **Yönetim → Vardiya takvimi** sekmesinden yönetilir: işletme yöneticisi ve sistem yöneticisi değiştirir, makine mühendisi görür.
+Vardiyalar OEE'nin planlı süresini, üretim sayaçlarının sıfırlandığı anı, "vardiya içinde" alarmlarını (AR-04) ve vardiya bazlı raporları belirler. Takvim Yönetim → Vardiya takvimi sekmesinden yönetilir: işletme yöneticisi ve sistem yöneticisi değiştirir, makine mühendisi görür.
 
-- **Haftalık plan:** her vardiyanın adı, başlangıç ve bitiş saati (yerel) ve çalıştığı günler vardır (ör. Sabah 08:00–16:00 hafta içi). Bitiş başlangıçtan küçükse vardiya ertesi gün biter; gün, vardiyanın **başladığı** gündür (Cuma 22:00–06:00 vardiyası Cumartesi sabahı biter). Aynı anda iki vardiya olamaz; Pazar gecesinden Pazartesiye taşan vardiya da denetlenir.
-- **Plan sürümleri:** plan değişikliği, bugünden ya da ileri bir tarihten geçerli yeni bir sürüm olarak eklenir. Geçmiş günler eski planla kalır, bu yüzden geçmiş vardiya raporları değişmez. Henüz başlamamış sürüm silinebilir. Geçmişe dönük sürüm eklenemez, çünkü geçmiş vardiyaların göstergeleri (`kpi_history`) o planla kaydedildi.
-- **Çalışılmayan günler** (resmî tatil, planlı duruş): o gün başlayan vardiya olmaz; önceki günden taşan gece vardiyası tamamlanır. Vardiya dışındaki makineler `kapali` durumuna geçer ve AR-04 üretmez.
-- **İlk kurulum:** takvim boşsa API, `.env` dosyasındaki `VARDIYALAR` değerinden her gün geçerli bir ilk sürüm oluşturur (adlar başlangıç saatine göre Gece/Sabah/Akşam). Sonrasında `VARDIYALAR` yalnızca veritabanına erişilemeyen durumda yedek olarak kullanılır.
-- **Servislere iletim:** analiz servisi takvimi 30 saniyede bir veritabanından okur; API 10 saniyelik önbellek kullanır ve değişiklikte önbelleği hemen boşaltır. Simülatör veritabanına bağlanmadığı için API takvimi `kontrol/vardiya` konusuna kalıcı MQTT mesajı olarak yayınlar (katalogla aynı yol). Değişiklikler değişiklik kaydına (`vardiya`) yazılır.
+- Haftalık plan: her vardiyanın adı, başlangıç ve bitiş saati (yerel) ve çalıştığı günler vardır (ör. Sabah 08:00–16:00 hafta içi). Bitiş başlangıçtan küçükse vardiya ertesi gün biter; gün, vardiyanın başladığı gündür (Cuma 22:00–06:00 vardiyası Cumartesi sabahı biter). Aynı anda iki vardiya olamaz; Pazar gecesinden Pazartesiye taşan vardiya da denetlenir.
+- Plan sürümleri: plan değişikliği, bugünden ya da ileri bir tarihten geçerli yeni bir sürüm olarak eklenir. Geçmiş günler eski planla kalır, bu yüzden geçmiş vardiya raporları değişmez. Henüz başlamamış sürüm silinebilir. Geçmişe dönük sürüm eklenemez, çünkü geçmiş vardiyaların göstergeleri (`kpi_history`) o planla kaydedildi.
+- Çalışılmayan günler (resmî tatil, planlı duruş): o gün başlayan vardiya olmaz; önceki günden taşan gece vardiyası tamamlanır. Vardiya dışındaki makineler `kapali` durumuna geçer ve AR-04 üretmez.
+- İlk kurulum: takvim boşsa API, `.env` dosyasındaki `VARDIYALAR` değerinden her gün geçerli bir ilk sürüm oluşturur (adlar başlangıç saatine göre Gece/Sabah/Akşam). Sonrasında `VARDIYALAR` yalnızca veritabanına erişilemeyen durumda yedek olarak kullanılır.
+- Servislere iletim: analiz servisi takvimi 30 saniyede bir veritabanından okur; API 10 saniyelik önbellek kullanır ve değişiklikte önbelleği hemen boşaltır. Simülatör veritabanına bağlanmadığı için API takvimi `kontrol/vardiya` konusuna kalıcı MQTT mesajı olarak yayınlar (katalogla aynı yol). Değişiklikler değişiklik kaydına (`vardiya`) yazılır.
 - Sekmede geçerli plan haftalık şerit olarak, önümüzdeki 7 günün vardiyaları ve plan sürümleri listelenir. Üst çubuktaki vardiya etiketi vardiyanın adını da gösterir.
 
 ## Raporlar (FR-11)
 
-**Raporlar** sayfasında rapor türü, tarih aralığı (hazır aralıklar: Bugün, Dün, Son 7 gün, Bu ay, Geçen ay) ve çözünürlük seçilir. **Sorgula** raporu ekranda gösterir; **CSV indir** ve **PDF indir** dosyayı indirir. Raporu işletme yöneticisi, makine mühendisi ve sistem yöneticisi alabilir.
+Raporlar sayfasında rapor türü, tarih aralığı (hazır aralıklar: Bugün, Dün, Son 7 gün, Bu ay, Geçen ay) ve çözünürlük seçilir. Sorgula raporu ekranda gösterir; CSV indir ve PDF indir dosyayı indirir. Raporu işletme yöneticisi, makine mühendisi ve sistem yöneticisi alabilir.
 
 | Rapor | Çözünürlük (en uzun aralık) | İçerik |
 |---|---|---|
 | Enerji ve maliyet | 15 dk (31 gün), saat, gün (93 gün) | Toplam kWh ve TL, ortalama birim fiyat; tarife dilimi, hat ve makine bazında dağılım; zaman serisi. Makine filtresi var |
-| Güç ölçümleri | 1 dk (2 gün), 15 dk (31 gün), saat, gün (93 gün) | Makine bazında ortalama ve tepe güç, enerji ve **veri oranı** (saniyede bir beklenen ölçümlerin veritabanına ulaşan kısmı). Makine filtresi var |
+| Güç ölçümleri | 1 dk (2 gün), 15 dk (31 gün), saat, gün (93 gün) | Makine bazında ortalama ve tepe güç, enerji ve veri oranı (saniyede bir beklenen ölçümlerin veritabanına ulaşan kısmı). Makine filtresi var |
 | Üretim ve OEE | Vardiya, gün (31 gün) | Tesis, hat ve makine bazında planlı süre, çalışma, duruş, iyi/fire, A·P·Q, OEE, enerji, kWh/adet |
 | Alarm | Kayıt bazında (93 gün) | Kural ve makine bazında adet ve süreler, ortalama onay süresi; alarm listesi (açılış, kapanış, onaylayan, kapanış nedeni, e-posta durumu). Makine filtresi var |
 
-- **CSV**, ayrıntı tablosunu içerir (her satır bir kayıt). Varsayılan **Excel (Türkçe)** biçimi `;` ayraç, ondalık virgül ve UTF-8 BOM kullanır. Bu ayarlar Türkçe Excel'de dosyanın doğrudan sütunlara ayrılması ve Türkçe karakterlerin doğru görünmesi içindir. **Standart** biçim programlar içindir: `,` ayraç, ondalık nokta. Zamanlar fabrika saat dilimindedir (`2026-12-05 14:00`). Süreler dakika, oranlar yüzde cinsindendir. `=`, `+`, `-` veya `@` ile başlayan metin hücreleri formül olarak çalışmasın diye başına `'` eklenir.
-- **PDF** yatay A4'tür. Özet göstergeleri, bir grafiği ve özet tablolarını içerir; alarm raporunda alarm listesi de vardır. Bir tabloda en fazla 400 satır yer alır; tamamı CSV'dedir. Türkçe karakterler için DejaVu Sans yazı tipi kullanılır.
-- **Hesaplar ekranla aynıdır.** Enerji ve maliyet raporu `COST_BUCKETED` sorgusunu, OEE raporu analiz servisinin `build_kpis` fonksiyonunu kullanır (`common/fabrika_common/kpi.py`). OEE her vardiya için ham üretim mesajlarından yeniden hesaplanır. Vardiyalar bütün olarak alınır, çünkü sayaçlar vardiya başında sıfırlanır. Aralığın OEE'si, vardiya OEE'lerinin ortalaması değil, toplam süre ve adetlerden hesaplanır. Pasif makineler OEE ve çıktı hesabına katılmaz; rapor bunları notta adıyla belirtir, enerjileri ise enerji raporunda yer alır.
+- CSV, ayrıntı tablosunu içerir (her satır bir kayıt). Varsayılan Excel (Türkçe) biçimi `;` ayraç, ondalık virgül ve UTF-8 BOM kullanır. Bu ayarlar Türkçe Excel'de dosyanın doğrudan sütunlara ayrılması ve Türkçe karakterlerin doğru görünmesi içindir. Standart biçim programlar içindir: `,` ayraç, ondalık nokta. Zamanlar fabrika saat dilimindedir (`2026-12-05 14:00`). Süreler dakika, oranlar yüzde cinsindendir. `=`, `+`, `-` veya `@` ile başlayan metin hücreleri formül olarak çalışmasın diye başına `'` eklenir.
+- PDF yatay A4'tür. Özet göstergeleri, bir grafiği ve özet tablolarını içerir; alarm raporunda alarm listesi de vardır. Bir tabloda en fazla 400 satır yer alır; tamamı CSV'dedir. Türkçe karakterler için DejaVu Sans yazı tipi kullanılır.
+- Hesaplar ekranla aynıdır. Enerji ve maliyet raporu `COST_BUCKETED` sorgusunu, OEE raporu analiz servisinin `build_kpis` fonksiyonunu kullanır (`common/fabrika_common/kpi.py`). OEE her vardiya için ham üretim mesajlarından yeniden hesaplanır. Vardiyalar bütün olarak alınır, çünkü sayaçlar vardiya başında sıfırlanır. Aralığın OEE'si, vardiya OEE'lerinin ortalaması değil, toplam süre ve adetlerden hesaplanır. Pasif makineler OEE ve çıktı hesabına katılmaz; rapor bunları notta adıyla belirtir, enerjileri ise enerji raporunda yer alır.
 - Rapor bir okuma işlemidir. Değişiklik kaydına değil, API günlüğüne yazılır (tür, aralık, satır sayısı, kullanıcı).
 
 ### REST API
@@ -252,21 +252,21 @@ Tüm uçlar (`/api/v1/health` dışında) oturum ister. Swagger'da önce `/api/v
 
 ## Anomali skoru (FR-13)
 
-Rapor anomali tespitini opsiyonel kapsamda (Could) tutar ve yol haritası Sprint 4 için bir "ML kararı" öngörür. **Karar: makine öğrenmesi modeli yerine istatistiksel bir sapma skoru** (gerekçe: sapma 28).
+Rapor anomali tespitini opsiyonel kapsamda (Could) tutar ve yol haritası Sprint 4 için bir "ML kararı" öngörür. Karar: makine öğrenmesi modeli yerine istatistiksel bir sapma skoru (gerekçe: sapma 28).
 
-**Yöntem** (`common/fabrika_common/anomaly.py`; analiz servisi dakikada bir hesaplar ve `anomaly_scores` tablosuna yazar):
+Yöntem (`common/fabrika_common/anomaly.py`; analiz servisi dakikada bir hesaplar ve `anomaly_scores` tablosuna yazar):
 1. Her makinenin son tamamlanmış dakikadaki ortalama gücü (x) alınır.
-2. Bu değer, makinenin **aynı durumdaki** (çalışıyor ya da beklemede) son 2 saatteki dakikalarıyla karşılaştırılır. Son 5 dakika tabana katılmaz, sürmekte olan bir sapma tabanı kirletmesin diye.
-3. Skor: x medyanın üstündeyse `(x − medyan) / (P90 − medyan)`, altındaysa `(x − medyan) / (medyan − P10)`. ±1, son 2 saatteki dakikaların %80'inin kaldığı aralığın sınırıdır. |skor| > 2 olan dakika **olağan dışı** işaretlenir.
+2. Bu değer, makinenin aynı durumdaki (çalışıyor ya da beklemede) son 2 saatteki dakikalarıyla karşılaştırılır. Son 5 dakika tabana katılmaz, sürmekte olan bir sapma tabanı kirletmesin diye.
+3. Skor: x medyanın üstündeyse `(x − medyan) / (P90 − medyan)`, altındaysa `(x − medyan) / (medyan − P10)`. ±1, son 2 saatteki dakikaların %80'inin kaldığı aralığın sınırıdır. |skor| > 2 olan dakika olağan dışı işaretlenir.
 4. Şu dakikalar skorlanmaz ve tabana da girmez:
    - Arıza, bakım ya da kapalı dakikalar.
    - Durumun dakika içinde değiştiği dakikalar (ortalama iki durumu karıştırır).
    - 30'dan az ölçüm içeren dakikalar.
    - Aynı durumda 20 dakikadan az geçmişi olan makinenin dakikaları.
 
-Skor alarm üretmez. Makine detayında grafikle, genel bakışta makine kartındaki **◆ Olağan dışı güç** işaretiyle gösterilir.
+Skor alarm üretmez. Makine detayında grafikle, genel bakışta makine kartındaki ◆ Olağan dışı güç işaretiyle gösterilir.
 
-**Değerlendirme** (`python scripts/anomali_degerlendirme.py [--aralik 60]`):
+Değerlendirme (`python scripts/anomali_degerlendirme.py [--aralik 60]`):
 
 Betik, simülatörün kendi modeliyle makine başına 24 saatlik dakikalık veri üretir. Düzenli aralıklarla 4 dakikalık bölümler ekler:
 - Üretim makinelerinde aşırı yük (simülatörün aşırı yük senaryosu, P ≈ 1,21·P_nom).
@@ -276,20 +276,20 @@ Ardından analiz servisinin kullandığı fonksiyonu her dakika için çalışt�
 
 | Yöntem | Bölüm aralığı | Yanlış işaret (olağan dakika) | Aşırı yük dakikası yakalama | Düşük güç dakikası yakalama | Bölüm yakalama |
 |---|---|---:|---:|---:|---:|
-| **Yüzdelik sapma (P10/P90, eşik 2)** | 150 dk | %0,0 (0 / 11 298) | %100 | %81,1 | 69 / 77 |
-| **Yüzdelik sapma (P10/P90, eşik 2)** | 60 dk (2 saatlik tabanda iki bölüm) | %0,0 (0 / 10 698) | %100 | %79,8 | 187 / 210 |
+| Yüzdelik sapma (P10/P90, eşik 2) | 150 dk | %0,0 (0 / 11 298) | %100 | %81,1 | 69 / 77 |
+| Yüzdelik sapma (P10/P90, eşik 2) | 60 dk (2 saatlik tabanda iki bölüm) | %0,0 (0 / 10 698) | %100 | %79,8 | 187 / 210 |
 | Değiştirilmiş z-skoru (medyan/MAD, eşik 3,5) | 150 dk | %0,9 | %34,2 | %35,6 | 33 / 77 |
 | Değiştirilmiş z-skoru | 60 dk | %0,5 | %23,8 | %35,4 | 78 / 210 |
 
 Değerlendirmeden çıkan sonuçlar:
-- **Yöntem seçimi:** İlk sürüm, ders kitaplarındaki değiştirilmiş z-skoruydu (Iglewicz ve Hoaglin). Ancak makinelerin çalışırken çektiği güç dar bir çan eğrisi değildir; yük oranı nominalin %50–100'ü arasında sürekli gezinir. Bu yüzden canlı sistemde PRS-01'in %121'lik aşırı yükü bile z = 2,7'de kaldı ve işaretlenmedi.
-- **P90'ın seçilmesi:** P97,5 de denendi. Bölümler seyrekken aynı sonucu verdi, ama son 2 saatte iki bölüm olduğunda aşırı yük yakalama %73'e düştü. P90 ise sapmalar tabanın %10'una kadar tekrarlansa da sınırı yükseltmez.
-- **Durum geçişleri:** İlk canlı denemede PKT-01, çalışıyor → beklemede geçişinin yaşandığı dakikada yanlışlıkla işaretlendi. Bu dakikanın ortalaması iki durumu karıştırıyordu. Geçiş dakikaları dışarıda bırakılınca yanlış işaretlerin tamamı ortadan kalktı.
+- Yöntem seçimi: İlk sürüm, ders kitaplarındaki değiştirilmiş z-skoruydu (Iglewicz ve Hoaglin). Ancak makinelerin çalışırken çektiği güç dar bir çan eğrisi değildir; yük oranı nominalin %50–100'ü arasında sürekli gezinir. Bu yüzden canlı sistemde PRS-01'in %121'lik aşırı yükü bile z = 2,7'de kaldı ve işaretlenmedi.
+- P90'ın seçilmesi: P97,5 de denendi. Bölümler seyrekken aynı sonucu verdi, ama son 2 saatte iki bölüm olduğunda aşırı yük yakalama %73'e düştü. P90 ise sapmalar tabanın %10'una kadar tekrarlansa da sınırı yükseltmez.
+- Durum geçişleri: İlk canlı denemede PKT-01, çalışıyor → beklemede geçişinin yaşandığı dakikada yanlışlıkla işaretlendi. Bu dakikanın ortalaması iki durumu karıştırıyordu. Geçiş dakikaları dışarıda bırakılınca yanlış işaretlerin tamamı ortadan kalktı.
 
-**Sınırlamalar:**
-- **Dolu/boş çalışan makineler:** Kompresör (KMP-01) gibi makinelerde dakikalık ortalama zaten boşta ile tam yük arasında gezinir. Bu yüzden düşük güç sapmaları onun normal aralığında kalır ve yakalanmaz (0/8). Bu tür makineler için yükleme oranı (görev çevrimi) gibi ayrı bir gösterge gerekir.
-- **Uzun süren sapmalar:** Taban 2 saatlik kayan bir penceredir. Bir sapma uzun sürerse ya da 2 saat içinde toplam ~12 dakikadan fazla tekrarlarsa yeni olağan düzey sayılır. Kalıcı bir sorun kural tabanlı alarmlarla (AR-01, AR-03) ya da raporlardaki eğilimle izlenmelidir.
-- **Veri kaynağı:** Değerlendirme simülatör verisiyle yapıldı. Gerçek makinelerde eşik, sahadaki yanlış işaret oranına göre yeniden ayarlanmalıdır (`THRESHOLD`, `QUANTILE`).
+Sınırlamalar:
+- Dolu/boş çalışan makineler: Kompresör (KMP-01) gibi makinelerde dakikalık ortalama zaten boşta ile tam yük arasında gezinir. Bu yüzden düşük güç sapmaları onun normal aralığında kalır ve yakalanmaz (0/8). Bu tür makineler için yükleme oranı (görev çevrimi) gibi ayrı bir gösterge gerekir.
+- Uzun süren sapmalar: Taban 2 saatlik kayan bir penceredir. Bir sapma uzun sürerse ya da 2 saat içinde toplam ~12 dakikadan fazla tekrarlarsa yeni olağan düzey sayılır. Kalıcı bir sorun kural tabanlı alarmlarla (AR-01, AR-03) ya da raporlardaki eğilimle izlenmelidir.
+- Veri kaynağı: Değerlendirme simülatör verisiyle yapıldı. Gerçek makinelerde eşik, sahadaki yanlış işaret oranına göre yeniden ayarlanmalıdır (`THRESHOLD`, `QUANTILE`).
 
 ## Yük ve gecikme testi (H1, H2)
 
@@ -300,11 +300,11 @@ python loadtest/run.py --adimlar 100,1000 --sure 60
 
 Betik sistemin bir kopyasını ayrı bir Docker projesinde (`fabrika-yuk`, kendi veritabanı ve MQTT verisiyle; dışarıya port açılmaz) kurar, yük üretecini çalıştırır, `docker stats` ile CPU ve belleği örnekler, sonuçları `loadtest/sonuclar/` altına Markdown ve JSON olarak yazar ve test ortamını siler. Ana sistem çalışmaya devam eder.
 
-- **Ölçüm noktası:** enerji ölçeri olan bir makine. Her nokta simülatörle aynı sıklıkta yayın yapar: saniyede bir enerji, 5 saniyede bir üretim mesajı (nokta başına 1,2 mesaj/sn). Noktalar test veritabanına `yuk` hattında eklenir (`YKA-001` … `YKJ-100`). Simülatörün 10 makinesi de çalışır.
-- **Gecikme (H1):** mesajın `ts` alanı (yayın anı) ile aynı mesajın API'nin WebSocket'inden (`/ws/live`, ekrana giden yol) alındığı an arasındaki fark. Üreteç ve sistem aynı makinede çalıştığından saat farkı yoktur. Tarayıcının çizim süresi dahil değildir.
-- **Kalıcılık:** adımda yayınlanan mesajların veritabanına yazılan oranı; tekrar veya kayıp olmadığını gösterir.
+- Ölçüm noktası: enerji ölçeri olan bir makine. Her nokta simülatörle aynı sıklıkta yayın yapar: saniyede bir enerji, 5 saniyede bir üretim mesajı (nokta başına 1,2 mesaj/sn). Noktalar test veritabanına `yuk` hattında eklenir (`YKA-001` … `YKJ-100`). Simülatörün 10 makinesi de çalışır.
+- Gecikme (H1): mesajın `ts` alanı (yayın anı) ile aynı mesajın API'nin WebSocket'inden (`/ws/live`, ekrana giden yol) alındığı an arasındaki fark. Üreteç ve sistem aynı makinede çalıştığından saat farkı yoktur. Tarayıcının çizim süresi dahil değildir.
+- Kalıcılık: adımda yayınlanan mesajların veritabanına yazılan oranı; tekrar veya kayıp olmadığını gösterir.
 
-**Sonuç** (geliştirme bilgisayarı: 12 çekirdek, 16 GB; Docker Desktop/WSL2; `loadtest/sonuclar/yuk_20261209_1941.md`):
+Sonuç (geliştirme bilgisayarı: 12 çekirdek, 16 GB; Docker Desktop/WSL2; `loadtest/sonuclar/yuk_20261209_1941.md`):
 
 | Nokta | Mesaj/sn | Gecikme p50 | p95 | p99 | Maks | Veritabanına yazılan | Ekrana ulaşan | CPU (toplam, ort.) | Bellek (toplam) | H1 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:-:|
@@ -315,21 +315,21 @@ Betik sistemin bir kopyasını ayrı bir Docker projesinde (`fabrika-yuk`, kendi
 
 CPU yüzdesi tek çekirdeğe göredir. 1000 noktada en çok yük veri alma servisinde (%37), veritabanında (%26) ve API'de (%31, WebSocket yayını) oluşur; bellek 300 MiB'ın altında kalır.
 
-- **H1 karşılandı:** 1000 noktada bile p95 gecikme 534 ms (hedef < 2000 ms).
-- **H2 karşılandı:** 100 noktadan sürekli veri ve 1000 noktaya kadar yük testi; hiçbir adımda mesaj kaybı ya da tekrarı yok.
-- **İlk ölçüm ve düzeltme:** İlk çalıştırmada veri alma servisi her mesajı ayrı veritabanı işlemiyle yazıyordu ve saniyede ~350 mesajda tıkandı: 500 noktada p95 73 sn, 1000 noktada 164 sn; ölçüm penceresinde verinin yalnızca %40'ı (500) ve ~%0'ı (1000) yazılabildi (`loadtest/sonuclar/onceki/`). Mesajlar gruplar hâlinde yazılınca (sapma 25) 1000 nokta toplam ~1 çekirdekle karşılandı; 100 noktada p95 237 ms'den 81 ms'ye indi.
-- **Sınırlar:** Yük üreteci de aynı makinede çalışır. Gecikme WebSocket'e kadar ölçülür; 1000 noktalık canlı akışı (1200 mesaj/sn) bir tarayıcının çizmesi ayrıca denenmedi. Ekranlar makine kartlarını gösterdiği için bu ölçekte arayüzün sayfalama/filtreleme gerektireceği açıktır.
+- H1 karşılandı: 1000 noktada bile p95 gecikme 534 ms (hedef < 2000 ms).
+- H2 karşılandı: 100 noktadan sürekli veri ve 1000 noktaya kadar yük testi; hiçbir adımda mesaj kaybı ya da tekrarı yok.
+- İlk ölçüm ve düzeltme: İlk çalıştırmada veri alma servisi her mesajı ayrı veritabanı işlemiyle yazıyordu ve saniyede ~350 mesajda tıkandı: 500 noktada p95 73 sn, 1000 noktada 164 sn; ölçüm penceresinde verinin yalnızca %40'ı (500) ve ~%0'ı (1000) yazılabildi (`loadtest/sonuclar/onceki/`). Mesajlar gruplar hâlinde yazılınca (sapma 25) 1000 nokta toplam ~1 çekirdekle karşılandı; 100 noktada p95 237 ms'den 81 ms'ye indi.
+- Sınırlar: Yük üreteci de aynı makinede çalışır. Gecikme WebSocket'e kadar ölçülür; 1000 noktalık canlı akışı (1200 mesaj/sn) bir tarayıcının çizmesi ayrıca denenmedi. Ekranlar makine kartlarını gösterdiği için bu ölçekte arayüzün sayfalama/filtreleme gerektireceği açıktır.
 
 ## Kullanılabilirlik denemesi (H5)
 
 H5, operatör rolündeki bir kullanıcının temel görevleri yardımsız tamamlamasıdır; rapor bunu en az beş katılımcıyla görev tabanlı bir denemeyle ölçer. Deneme gerçek kişilerle yapılmalıdır. Protokol, görev kartları, yönerge ve kayıt biçimi `docs/kullanilabilirlik_testi.md` dosyasındadır:
 
-- Beş görev: arızalı makineyi bulma, dünkü enerji maliyetini bulma, alarm onaylama, bir makinenin son bir saatteki tepe gücünü bulma, bu vardiyada OEE'si en düşük hattı bulma. G1 ve G3 için arıza **Yönetim → Senaryolar** sekmesinden başlatılır.
+- Beş görev: arızalı makineyi bulma, dünkü enerji maliyetini bulma, alarm onaylama, bir makinenin son bir saatteki tepe gücünü bulma, bu vardiyada OEE'si en düşük hattı bulma. G1 ve G3 için arıza Yönetim → Senaryolar sekmesinden başlatılır.
 - Her görev için sonuç (yardımsız / yardımlı / başarısız), süre, hata sayısı ve kolaylık puanı (SEQ, 1–7) kaydedilir: `docs/h5_sonuclar_sablon.csv`.
 - `python scripts/h5_sonuc.py docs/h5_sonuclar.csv --cikti docs/h5_rapor.md` görev bazında tabloyu ve H5 kararını üretir.
-- **Başarı ölçütü** (rapor eşik vermediği için bu projenin tanımı): en az 5 katılımcı; her görevde ve genelde yardımsız tamamlanma ≥ %80.
+- Başarı ölçütü (rapor eşik vermediği için bu projenin tanımı): en az 5 katılımcı; her görevde ve genelde yardımsız tamamlanma ≥ %80.
 
-**Durum:** malzemeler hazır; katılımcı oturumları henüz yapılmadı.
+Durum: malzemeler hazır; katılımcı oturumları henüz yapılmadı.
 
 ## Bulut dağıtımı
 
@@ -337,11 +337,11 @@ Sistem herhangi bir bulut sağlayıcısındaki tek bir Linux sanal makinesine (U
 
 `docker-compose.prod.yml`, geliştirme dosyasının üzerine şunları ekler:
 
-- **Caddy** ters vekil sunucusu: alan adı için Let's Encrypt sertifikasını kendisi alır ve yeniler (HTTPS, HTTP/3), HSTS ve güvenlik başlıklarını ekler (`deploy/Caddyfile`). `/api` ve `/ws` istekleri doğrudan API'ye gider; giriş deneme sınırı istemcinin gerçek adresine göre çalışır. Swagger (`/docs`) dışarıya kapalıdır.
-- Dışarıya **yalnızca 80 ve 443** açılır. Veritabanı, MQTT, API ve ön yüz yalnızca Docker iç ağındadır.
+- Caddy ters vekil sunucusu: alan adı için Let's Encrypt sertifikasını kendisi alır ve yeniler (HTTPS, HTTP/3), HSTS ve güvenlik başlıklarını ekler (`deploy/Caddyfile`). `/api` ve `/ws` istekleri doğrudan API'ye gider; giriş deneme sınırı istemcinin gerçek adresine göre çalışır. Swagger (`/docs`) dışarıya kapalıdır.
+- Dışarıya yalnızca 80 ve 443 açılır. Veritabanı, MQTT, API ve ön yüz yalnızca Docker iç ağındadır.
 - Güvenli çerez (`COOKIE_SECURE=true`), gerçek SMTP sunucusu (Mailpit kapalı), boyutu sınırlanmış konteyner günlükleri ve bellek sınırları.
 
-**Kurulum** (sunucuda, depo klasörünün içinde):
+Kurulum (sunucuda, depo klasörünün içinde):
 
 ```bash
 git clone <depo-adresi> akilli-fabrika && cd akilli-fabrika
@@ -350,11 +350,11 @@ sudo ALAN_ADI=fabrika.ornek.com ACME_EPOSTA=it@ornek.com ILK_YONETICI_EMAIL=ad.s
 
 `deploy/kurulum.sh` Docker'ı Ubuntu deposundan kurar, güvenlik duvarında yalnızca 22/80/443'ü açar, `.env` dosyasını rastgele parolalar ve JWT anahtarıyla üretir (ilk yönetici parolasını bir kez ekrana yazar), sistemi başlatır ve her gece 03:00'te veritabanı yedeği alan cron görevini ekler. Önceden alan adının DNS A kaydı sunucunun IP adresini göstermeli ve sağlayıcının güvenlik grubunda 80/443 açık olmalıdır. Docker Compose 2.24 veya üstü gerekir (`!reset` etiketi). SMTP parolasında `$` karakteri varsa `.env` içinde değeri tek tırnağa alın.
 
-**Güncelleme:** `git pull && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`. Şema göçleri API açılışında kendiliğinden uygulanır.
+Güncelleme: `git pull && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`. Şema göçleri API açılışında kendiliğinden uygulanır.
 
-**Yedek:** `deploy/yedek.sh` sıkıştırılmış `pg_dump` alır (`/var/backups/fabrika`, 14 gün). Yedekler aynı sunucuda durduğu için sağlayıcının disk anlık görüntüsü (snapshot) ya da nesne depolamaya kopyalama da açılmalıdır.
+Yedek: `deploy/yedek.sh` sıkıştırılmış `pg_dump` alır (`/var/backups/fabrika`, 14 gün). Yedekler aynı sunucuda durduğu için sağlayıcının disk anlık görüntüsü (snapshot) ya da nesne depolamaya kopyalama da açılmalıdır.
 
-**Yedekten geri yükleme** (TimescaleDB):
+Yedekten geri yükleme (TimescaleDB):
 
 ```bash
 C="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
@@ -366,9 +366,9 @@ docker exec -i fabrika-db psql -U fabrika -d fabrika -c "SELECT timescaledb_post
 $C start api ingestion analysis simulator
 ```
 
-**Gerçek cihazlar:** Bulutta simülatör demo için çalışır. Sahadaki ölçerler bağlanacaksa MQTT'nin dışarıya TLS ile (8883) açılması ve cihaz başına kullanıcı/ACL tanımlanması gerekir; bu kurulumda MQTT yalnızca iç ağdadır.
+Gerçek cihazlar: Bulutta simülatör demo için çalışır. Sahadaki ölçerler bağlanacaksa MQTT'nin dışarıya TLS ile (8883) açılması ve cihaz başına kullanıcı/ACL tanımlanması gerekir; bu kurulumda MQTT yalnızca iç ağdadır.
 
-**Boyutlandırma** (yük testine göre): bu projenin ölçeği (10 makine, 4 istasyon) ve 100 ölçüm noktasına kadar **2 vCPU / 2 GB** bellek ve 40 GB disk yeterlidir. 1000 noktaya kadar **4 vCPU / 4 GB** önerilir (ölçülen yük ~1,2 çekirdek ve <300 MiB; sorgular, raporlar ve yedekleme için pay bırakılır). **Disk:** ölçülen ham veri satır başına ~212 bayt (indeksler dahil), yani ölçüm noktası başına günde ~22 MB (86 400 enerji + 17 280 üretim satırı). Ham veri 7 gün sıkıştırılmadan tutulur, sonra sıkıştırılır ve 180 günde silinir (`db/init/01_schema.sql`). Sıkıştırmasız 7 günlük pencere 10 nokta için ~1,5 GB, 1000 nokta için ~150 GB eder; sıkıştırma oranı bu ortamda henüz ölçülmedi (veri 7 günden genç). 1000 noktalık kurulumda disk, işlemciden önce belirleyici olur.
+Boyutlandırma (yük testine göre): bu projenin ölçeği (10 makine, 4 istasyon) ve 100 ölçüm noktasına kadar 2 vCPU / 2 GB bellek ve 40 GB disk yeterlidir. 1000 noktaya kadar 4 vCPU / 4 GB önerilir (ölçülen yük ~1,2 çekirdek ve <300 MiB; sorgular, raporlar ve yedekleme için pay bırakılır). Disk: ölçülen ham veri satır başına ~212 bayt (indeksler dahil), yani ölçüm noktası başına günde ~22 MB (86 400 enerji + 17 280 üretim satırı). Ham veri 7 gün sıkıştırılmadan tutulur, sonra sıkıştırılır ve 180 günde silinir (`db/init/01_schema.sql`). Sıkıştırmasız 7 günlük pencere 10 nokta için ~1,5 GB, 1000 nokta için ~150 GB eder; sıkıştırma oranı bu ortamda henüz ölçülmedi (veri 7 günden genç). 1000 noktalık kurulumda disk, işlemciden önce belirleyici olur.
 
 ## Rapordan bilinçli sapmalar
 
@@ -417,21 +417,20 @@ Bunlar ilk ölçümlerdir. Resmî yük ve gecikme testi (H1, H2) için bkz. [Yü
 
 ## Parça 2 doğrulama sonuçları (geliştirme ortamı)
 
-- **H4 (alarm 5 sn içinde ekranda):** Koşulun sağlandığı an ile WebSocket olayının istemciye ulaşması arasında geçen süre 17 açılma/kapanma olayında 0,26–1,36 sn (ölçüm betiğinin kendisinden kaynaklanan geçersiz bir ölçüm hariç). Senaryolar: arıza (AR-02), veri kaybı (AR-05), aşırı yük (AR-01, 60 sn sonra açıldı, %92'ye inince kapandı), düşük güç faktörü (AR-03, kısaltılmış süreyle; cos φ 0,94'e çıkınca kapandı). Gecikmenin üst sınırı ≈ motor periyodu (2 sn) + kayıt (~0,1 sn).
+- H4 (alarm 5 sn içinde ekranda): Koşulun sağlandığı an ile WebSocket olayının istemciye ulaşması arasında geçen süre 17 açılma/kapanma olayında 0,26–1,36 sn (ölçüm betiğinin kendisinden kaynaklanan geçersiz bir ölçüm hariç). Senaryolar: arıza (AR-02), veri kaybı (AR-05), aşırı yük (AR-01, 60 sn sonra açıldı, %92'ye inince kapandı), düşük güç faktörü (AR-03, kısaltılmış süreyle; cos φ 0,94'e çıkınca kapandı). Gecikmenin üst sınırı ≈ motor periyodu (2 sn) + kayıt (~0,1 sn).
 - Kritik alarmların her biri için bir e-posta gönderildi (Mailpit). Analiz servisi yeniden başlatıldı: çift kayıt yok, açık alarm geri yüklendi, e-posta tekrar gönderilmedi.
 - Kural devre dışı bırakılınca açık alarm "Kural devre dışı bırakıldı" nedeniyle kapandı. Yeniden etkinleştirilince, hâlâ arızada olan makine için yeni alarm açıldı.
-- **Maliyet doğruluğu:** API'nin maliyet sonucu, ham dakika verisinden Python ile bağımsız hesaplanan değerle kuruşu kuruşuna aynı çıktı (547,6516 TL). Bu testte dilim saatleri geçici olarak verinin ortasından bölündü ve gece dilimine 10 dk önce geçerli olan bir zam eklendi; böylece üç dilim ve aynı dilimde iki fiyat sürümü birlikte sınandı.
-- **Rapor tutarlılığı:** Aynı aralıkta üretim-OEE raporu ile Genel bakış ekranı aynı sonucu verdi: OEE %80,4, çıktı 873 adet, 0,1682 kWh/adet; kalan farklar iki isteğin birkaç saniye arayla yapılmasından kaynaklanıyor. Enerji raporu ile Enerji ve maliyet sayfası da aynı sonucu verdi (217,7 kWh, 544,22 TL). PDF üretim süresi 0,04–0,19 sn, JSON yanıt süresi 20–70 ms (1 günlük aralık, 11 makine).
-- **Vardiya takvimi:** Kurulumda `VARDIYALAR`'dan ilk plan oluştu, simülatör takvimi ve sonraki her değişikliği MQTT'den aldı. 14.12'den geçerli hafta içi planı (Pazar–Perşembe gece 22:00–06:00) ve 15.12 çalışılmayan günü eklenince önümüzdeki günler listesi değişti; Pazar gecesi vardiyası Pazartesi 00:00–06:00'ı kapladı. Çakışan plan ("Sabah ile Gece çakışıyor (Pazartesi 07:00)") ve geçmiş tarihli plan (422) reddedildi. Planlı sürüm ve çalışılmayan gün silindi; dört işlem de değişiklik kaydında. OEE raporu vardiyaları adlarıyla gösterdi.
-- **Senaryolar sekmesi:** TSL-01'de arayüzden başlatılan veri kaybı senaryosu 29 sn sonra AR-05 alarmını açtı; senaryo "Süren senaryolar" tablosunda kalan süresiyle göründü ve değişiklik kaydına yazıldı. Tüm makinelerde arıza başlatmak onay istedi.
-- **Toplu yazımda teslim garantisi (NFR-03, NFR-04):** Veri alma servisi 25 sn durduruldu. Servis geri gelince aradaki mesajların hepsi yazıldı: 63 sn'lik pencerede 630 enerji ve 96 üretim satırı, `seq` numaralarında boşluk ve tekrar yok.
-- **Üretim yapılandırması** (`docker-compose.prod.yml`, `ALAN_ADI=localhost` ile ayrı projede): dışarıya yalnızca Caddy açıldı (80/443; veritabanı, MQTT ve API kapalı, Mailpit çalışmadı). HTTP isteği HTTPS'e yönlendi (308), ana sayfa ve `/api` HTTPS üzerinden çalıştı, `/docs` 404, oturumsuz API isteği 401 döndü. HSTS, X-Frame-Options, X-Content-Type-Options ve Referrer-Policy başlıkları geldi. API, istemcinin gönderdiği sahte `X-Forwarded-For` başlığını yok saydı ve Caddy'nin değil istemcinin adresini gördü.
-- **Yedek ve geri yükleme:** `deploy/yedek.sh` ile alınan yedek, README'deki adımlarla boş veritabanına geri yüklendi: telemetri, kullanıcılar, vardiya takvimi, şema göçleri, hiper tablolar, sürekli toplulaştırma ve zamanlanmış işler (sıkıştırma, saklama, yenileme) geri geldi; servisler yeniden başlatılınca veri yazımı sürdü. `deploy/kurulum.sh` Ubuntu sunucusunda denenmedi (söz dizimi denetlendi; `.env` yazan yardımcı işlev özel karakterli değerlerle sınandı).
-- **Anomali skoru (canlı):** ENJ-01'de başlatılan aşırı yük (54 kW; çalışırken olağan düzey 39 kW) üç dakika boyunca skor 3,5–3,6 ile işaretlendi. Makine kartında "◆ Olağan dışı güç" göründü, makine detayında grafik ve açıklama göründü. Aynı denemede PKT-01'in durum geçişi dakikası yanlış işaretlendi; yöntem düzeltildi (yukarıda).
-- **Güvenlik gözden geçirmesi:** Bulgular ve düzeltmeler [docs/guvenlik_incelemesi.md](docs/guvenlik_incelemesi.md) dosyasında. Geçici bir test kullanıcısıyla şunlar doğrulandı:
+- Maliyet doğruluğu: API'nin maliyet sonucu, ham dakika verisinden Python ile bağımsız hesaplanan değerle kuruşu kuruşuna aynı çıktı (547,6516 TL). Bu testte dilim saatleri geçici olarak verinin ortasından bölündü ve gece dilimine 10 dk önce geçerli olan bir zam eklendi; böylece üç dilim ve aynı dilimde iki fiyat sürümü birlikte sınandı.
+- Rapor tutarlılığı: Aynı aralıkta üretim-OEE raporu ile Genel bakış ekranı aynı sonucu verdi: OEE %80,4, çıktı 873 adet, 0,1682 kWh/adet; kalan farklar iki isteğin birkaç saniye arayla yapılmasından kaynaklanıyor. Enerji raporu ile Enerji ve maliyet sayfası da aynı sonucu verdi (217,7 kWh, 544,22 TL). PDF üretim süresi 0,04–0,19 sn, JSON yanıt süresi 20–70 ms (1 günlük aralık, 11 makine).
+- Vardiya takvimi: Kurulumda `VARDIYALAR`'dan ilk plan oluştu, simülatör takvimi ve sonraki her değişikliği MQTT'den aldı. 14.12'den geçerli hafta içi planı (Pazar–Perşembe gece 22:00–06:00) ve 15.12 çalışılmayan günü eklenince önümüzdeki günler listesi değişti; Pazar gecesi vardiyası Pazartesi 00:00–06:00'ı kapladı. Çakışan plan ("Sabah ile Gece çakışıyor (Pazartesi 07:00)") ve geçmiş tarihli plan (422) reddedildi. Planlı sürüm ve çalışılmayan gün silindi; dört işlem de değişiklik kaydında. OEE raporu vardiyaları adlarıyla gösterdi.
+- Senaryolar sekmesi: TSL-01'de arayüzden başlatılan veri kaybı senaryosu 29 sn sonra AR-05 alarmını açtı; senaryo "Süren senaryolar" tablosunda kalan süresiyle göründü ve değişiklik kaydına yazıldı. Tüm makinelerde arıza başlatmak onay istedi.
+- Toplu yazımda teslim garantisi (NFR-03, NFR-04): Veri alma servisi 25 sn durduruldu. Servis geri gelince aradaki mesajların hepsi yazıldı: 63 sn'lik pencerede 630 enerji ve 96 üretim satırı, `seq` numaralarında boşluk ve tekrar yok.
+- Üretim yapılandırması (`docker-compose.prod.yml`, `ALAN_ADI=localhost` ile ayrı projede): dışarıya yalnızca Caddy açıldı (80/443; veritabanı, MQTT ve API kapalı, Mailpit çalışmadı). HTTP isteği HTTPS'e yönlendi (308), ana sayfa ve `/api` HTTPS üzerinden çalıştı, `/docs` 404, oturumsuz API isteği 401 döndü. HSTS, X-Frame-Options, X-Content-Type-Options ve Referrer-Policy başlıkları geldi. API, istemcinin gönderdiği sahte `X-Forwarded-For` başlığını yok saydı ve Caddy'nin değil istemcinin adresini gördü.
+- Yedek ve geri yükleme: `deploy/yedek.sh` ile alınan yedek, README'deki adımlarla boş veritabanına geri yüklendi: telemetri, kullanıcılar, vardiya takvimi, şema göçleri, hiper tablolar, sürekli toplulaştırma ve zamanlanmış işler (sıkıştırma, saklama, yenileme) geri geldi; servisler yeniden başlatılınca veri yazımı sürdü. `deploy/kurulum.sh` Ubuntu sunucusunda denenmedi (söz dizimi denetlendi; `.env` yazan yardımcı işlev özel karakterli değerlerle sınandı).
+- Anomali skoru (canlı): ENJ-01'de başlatılan aşırı yük (54 kW; çalışırken olağan düzey 39 kW) üç dakika boyunca skor 3,5–3,6 ile işaretlendi. Makine kartında "◆ Olağan dışı güç" göründü, makine detayında grafik ve açıklama göründü. Aynı denemede PKT-01'in durum geçişi dakikası yanlış işaretlendi; yöntem düzeltildi (yukarıda).
+- Güvenlik gözden geçirmesi: Bulgular ve düzeltmeler [docs/guvenlik_incelemesi.md](docs/guvenlik_incelemesi.md) dosyasında. Geçici bir test kullanıcısıyla şunlar doğrulandı:
   - Çıkış yapılan oturumun çerez kopyası 401 aldı.
   - Parola değişince eski oturum 401 aldı, yeni oturum çalıştı.
   - On farklı adresten 10 hatalı denemeden sonra hesap geçici olarak kilitlendi.
   - Bağımlılıklar güncellendi: FastAPI 0.166 / Starlette 1.10, PyJWT 2.15, react-router 7, Vite 8. `npm audit` ve `pip-audit` temiz çıktı.
-  - react-router 7'ye geçiş, Yönetim sekmelerindeki göreli bağlantıları bozdu (adres her tıklamada uzuyordu). Tarayıcı denemesinde fark edildi; bağlantılar mutlak adrese çevrildi.
 - Yönetim sayfasından eklenen makine 0,6 sn içinde simülatörde, 3 sn içinde veritabanındaydı. Oturumsuz istek 401, operatörün yönetim isteği 403 aldı.

@@ -76,7 +76,6 @@ async def ensure_machine(machine_id: str) -> dict:
     return rows[0]
 
 
-# ---------------------------------------------------------------------------------- genel
 @app.get("/api/v1/health", tags=["genel"])
 async def health():
     await fetch("SELECT 1")
@@ -94,7 +93,6 @@ async def lines():
     return await fetch("SELECT * FROM lines ORDER BY id")
 
 
-# ---------------------------------------------------------------------------------- makineler
 MACHINES_SQL = """
 SELECT m.id, m.name, m.line_id, l.name AS line_name, m.line_order, m.nominal_kw, m.ideal_cycle_s,
        m.is_production,
@@ -204,7 +202,6 @@ async def anomaly_latest():
     return {"threshold": ANOMALY_THRESHOLD, "machines": rows}
 
 
-# ---------------------------------------------------------------------------------- göstergeler
 @router.get("/api/v1/kpi/oee", tags=["göstergeler"])
 async def kpi_oee(
     scope: Literal["tesis", "hat", "makine", "yardimci", "tumu"] = "tumu",
@@ -261,7 +258,6 @@ async def kpi_summary():
     }
 
 
-# ---------------------------------------------------------------------------------- enerji
 @router.get("/api/v1/energy/hourly", tags=["enerji"])
 async def energy_hourly(
     start: Annotated[datetime | None, Query(alias="from")] = None,
@@ -284,7 +280,6 @@ async def plant_power(minutes: Annotated[int, Query(ge=1, le=120)] = 10):
         GROUP BY b HAVING COUNT(*) >= 8 ORDER BY b""", {"m": minutes})
 
 
-# ---------------------------------------------------------------------------------- ortam
 @router.get("/api/v1/ambient/latest", tags=["ortam"])
 async def ambient_latest():
     """Ortam istasyonlarının son ölçümleri (FR-14)."""
@@ -302,7 +297,6 @@ async def rejected(limit: Annotated[int, Query(ge=1, le=500)] = 50):
     return await fetch("SELECT * FROM rejected_messages ORDER BY received_at DESC LIMIT %s", (limit,))
 
 
-# ---------------------------------------------------------------------------------- canlı
 @app.websocket("/ws/live")
 async def ws_live(ws: WebSocket):
     """Doğrulanmış ölçümler JSON dizisi olarak yayınlanır (FR-05). Oturum çerezi gerekir."""

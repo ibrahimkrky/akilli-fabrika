@@ -100,7 +100,6 @@ class AlarmEngine:
         self.last_seen: dict[str, datetime] = {}
         self._timers: dict[tuple[str, str], _Timer] = defaultdict(_Timer)
 
-    # ------------------------------------------------------------------ yapılandırma
     def restore(self, rule_id: str, machine_id: str, opened_at: datetime) -> None:
         """Veritabanında açık duran alarmı motora tanıt (yeniden başlatma)."""
         self.active[(rule_id, machine_id)] = opened_at
@@ -131,7 +130,6 @@ class AlarmEngine:
         self.machines = machines
         return events
 
-    # ------------------------------------------------------------------ ölçümler
     def energy(self, mid: str, ts: datetime, power_kw: float | None, pf: float | None) -> list[AlarmEvent]:
         m = self.machines.get(mid)
         if m is None:
@@ -187,7 +185,6 @@ class AlarmEngine:
                                      f"{_longer_than(r.duration_s)} süredir mesaj alınamıyor")
         return events
 
-    # ------------------------------------------------------------------ yardımcılar
     def _rule(self, rid: str) -> Rule | None:
         r = self.rules.get(rid)
         return r if r is not None and r.enabled else None

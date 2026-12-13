@@ -67,7 +67,6 @@ class Report:
     filters: list[tuple[str, str]] = field(default_factory=list)
 
 
-# --------------------------------------------------------------------------------- biçimlendirme
 def tr_number(value: float, digits: int) -> str:
     """1234.5 → '1.234,5'"""
     s = f"{value:,.{digits}f}"
@@ -153,7 +152,6 @@ def to_csv(report: Report, excel: bool = True) -> bytes:
     return buf.getvalue().encode("utf-8-sig" if excel else "utf-8")
 
 
-# --------------------------------------------------------------------------------- JSON önizleme
 def table_json(t: Table, limit: int) -> dict:
     return {"title": t.title, "note": t.note, "total": len(t.rows),
             "columns": [{"key": c.key, "label": c.label, "kind": c.kind, "digits": c.digits} for c in t.columns],
@@ -171,7 +169,6 @@ def to_json(report: Report, detail_limit: int = 200) -> dict:
     }
 
 
-# --------------------------------------------------------------------------------- PDF
 _fonts: tuple[str, str] | None = None
 
 
