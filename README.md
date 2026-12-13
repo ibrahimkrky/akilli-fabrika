@@ -66,11 +66,11 @@ Testler her `push` ve çekme isteğinde GitHub Actions'ta kendiliğinden çalı�
 
 Depo henüz GitHub'a gönderilmediği için iş akışı GitHub'da çalıştırılmadı. Birim testi adımı, iş akışındaki komutlarla temiz bir `python:3.12-slim` konteynerinde denendi ve geçti; YAML sözdizimi de denetlendi.
 
-141 birim testi şunları kapsar:
+146 birim testi şunları kapsar:
 - OEE hesabı, Rapor Tablo 3.9 örneğinin elle hesapla tutması (H3)
 - Hat düzeyinde OEE toplaması
 - Mesaj sözleşmesi doğrulaması
-- Simülatörün fiziksel tutarlılığı (Denklem 3.1–3.3, aşırı yükte AR-01 eşiğinin aşılması)
+- Simülatörün fiziksel tutarlılığı (Denklem 3.1–3.3, aşırı yükte AR-01 eşiğinin aşılması); "normal" senaryosunun zorla başlatılan arızayı ve beklemeyi hemen bitirmesi
 - Vardiya ve saat dilimi dönüşümleri; vardiya takvimi: haftanın günleri, gece yarısını geçen vardiyanın başladığı güne ait olması, çalışılmayan günler, plan sürümlerinin geçerlilik tarihi, çakışma denetimi (Pazar gecesinden Pazartesiye taşma dahil), MQTT ve veritabanı dönüşümü
 - Kod kataloğu ile veritabanı tohum verisinin aynı olması
 - Parola özeti (Argon2id), JWT süre ve imza kontrolü, rol yetkileri, giriş deneme sınırı
@@ -80,6 +80,7 @@ Depo henüz GitHub'a gönderilmediği için iş akışı GitHub'da çalıştır�
 - Senaryolar: API kataloğunun simülatörün varsayılan süreleriyle aynı olması, girdi doğrulaması, yetki. H5 sonuç hesabı (eşikler, eksik katılımcı, CSV biçimleri)
 - Anomali skoru: olağan değerde düşük skor, aşırı yük ve düşük gücün işaretlenmesi, tabanın yalnızca aynı durumdaki dakikalardan oluşması, durum değişen dakikanın dışarıda kalması, uç değerlere ve tekrarlayan sapmaya dayanıklılık, geniş yayılımlı güçte aşırı yük
 - Oturum güvenliği: belirteçte iptal için tekil kimlik, deneme sınırının boş kayıtları silmesi
+- Kalıcı silme: makine kodu taşıyan her tablonun silme listesinde olması (şemaya karşı denetim)
 - Alarm kuralları: her kuralın süresi, kısa düşüşte sayacın sıfırlanması, histerezis bandı, AR-03'ün yalnızca çalışırken değerlendirilmesi, veri kaybı süresinin koşula sayılmaması, kural/makine pasifleştirme, yeniden başlatmada eski örneklerin açık alarmı kapatmaması; API'de geçersiz eşiklerin reddi; e-posta içeriği
 
 ## Mimari
@@ -140,7 +141,7 @@ Kurallar:
 - Makine kodu `PRS-02` biçimindedir; MQTT konusundaki karşılığı `prs02` olur. Üretim makinesi için ideal çevrim süresi zorunludur. Makine üretim hattı ile yardımcı sistemler arasında taşınamaz, çünkü OEE geçmişi anlamsızlaşır.
 - Hat sırası önemlidir: hattın çıktısı en büyük sıradaki makinenin iyi adedidir (sapma 7).
 - Etkin makinesi olan hat pasifleştirilemez. Son etkin sistem yöneticisi pasifleştirilemez ve rolü düşürülemez.
-- Oturum `httpOnly`, `SameSite=Strict` çerezde tutulur ve 8 saat geçerlidir. Rol ve hesap durumu her istekte veritabanından okunur, bu yüzden pasifleştirilen kullanıcının oturumu hemen geçersizleşir. Aynı adresten 5 dakikada 5 hatalı girişten sonra giriş geçici olarak engellenir.
+- Oturum `httpOnly`, `SameSite=Strict` çerezde tutulur ve 8 saat geçerlidir (`OTURUM_SURESI_SAAT`). Rol ve hesap durumu her istekte veritabanından okunur, bu yüzden pasifleştirilen kullanıcının oturumu hemen geçersizleşir. Aynı adresten 5 dakikada 5 hatalı girişten sonra giriş geçici olarak engellenir.
 
 Dinamik katalog: veritabanı makine listesinin tek kaynağıdır.
 - Veri alma servisi kataloğu her 30 saniyede bir veritabanından okur. Bilinmeyen bir cihazdan mesaj gelirse hemen yeniden okur.

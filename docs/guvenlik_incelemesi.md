@@ -66,7 +66,7 @@ Deneme: On farklı adresten yapılan 10 hatalı denemeden sonra 11. deneme yeni 
 PyJWT için not: Açıkların çoğu bu projede kullanılmayan özelliklerde (JWKS istemcisi, asimetrik anahtarlar, `crit` başlığı). Bu projede `jwt.decode` tek algoritmayla (`HS256`) ve zorunlu alanlarla çağrılır. Yine de sürüm yükseltildi.
 
 Yükseltmeden sonra:
-- 139 birim testi temiz bir konteynerde geçti.
+- 141 birim testi temiz bir konteynerde geçti.
 - Arayüzün bütün sayfaları tarayıcıda denendi.
 - `npm audit`: 0 açık.
 - `pip-audit`: analiz, veri alma ve simülatör servislerinde açık yok.

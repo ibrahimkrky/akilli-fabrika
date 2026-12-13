@@ -107,6 +107,7 @@ services:
       ILK_YONETICI_EMAIL: ${ILK_YONETICI_EMAIL}
       ILK_YONETICI_PAROLA: ${ILK_YONETICI_PAROLA}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      OTURUM_SURESI_SAAT: ${OTURUM_SURESI_SAAT:-8}
     depends_on:
       mosquitto: { condition: service_started }
       db: { condition: service_healthy }
