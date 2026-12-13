@@ -1,10 +1,12 @@
-"""Rapor dışa aktarma (FR-11): CSV biçimi, Türkçe sayı biçimi, vardiya pencereleri ve PDF üretimi."""
+"""Rapor dışa aktarma (FR-11): Excel ve CSV biçimleri, Türkçe sayı biçimi, vardiya pencereleri ve PDF üretimi."""
+import io
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from api.report_render import Chart, Column, Report, Table, csv_value, display, to_csv, to_json, to_pdf, tr_number
+from api.report_render import (Chart, Column, Report, Table, csv_value, display, to_csv, to_json, to_pdf,
+                               to_xlsx, tr_number)
 from fabrika_common.shifts import parse_shifts, shifts_between
 
 TZ = ZoneInfo("Europe/Istanbul")
@@ -63,6 +65,38 @@ def test_csv_formul_korumasi():
     assert csv_value("=1+1", col, TZ, True) == "'=1+1"
     assert csv_value("-5", col, TZ, True) == "'-5"
     assert csv_value(-5.0, Column("n", "n", "sayi", 1), TZ, True) == "-5,0"   # sayılar dokunulmaz
+
+
+def test_excel_ozet_ve_ayrinti_sayfalari():
+    from openpyxl import load_workbook
+    raw = to_xlsx(sample_report())
+    assert raw[:2] == b"PK"                                    # xlsx bir zip dosyasıdır
+    wb = load_workbook(io.BytesIO(raw))
+    assert wb.sheetnames == ["Özet", "Ayrıntı"]
+    ozet = wb["Özet"]
+    assert ozet["A1"].value == "Enerji ve maliyet raporu"
+    texts = [c.value for row in ozet.iter_rows() for c in row if c.value is not None]
+    assert "Toplam enerji" in texts and "Makinelere göre" in texts and "Not: ığüşöçİ" in texts
+
+    d = wb["Ayrıntı"]
+    assert [c.value for c in d[1]] == ["Zaman", "Makine", "Enerji (kWh)", "Maliyet (TL)", "Pay (%)", "Çalışma (dk)"]
+    assert d.freeze_panes == "A2" and d.auto_filter.ref == "A1:F5"
+    zaman, makine, enerji, maliyet, pay, calisma = d[2]
+    # Sayılar ve zamanlar gerçek değer; gösterim biçimi hücre biçiminden gelir
+    assert zaman.value == datetime(2026, 12, 5, 0, 0) and zaman.number_format == "dd.mm.yyyy hh:mm"
+    assert enerji.value == pytest.approx(1234.5678) and enerji.number_format == "#,##0.000"
+    assert maliyet.value == pytest.approx(3086.42) and "TL" in maliyet.number_format
+    assert pay.value == pytest.approx(0.4567) and pay.number_format == "0.0%"
+    assert calisma.value == pytest.approx(90.0)
+    assert makine.value == "ENJ-01"
+
+
+def test_excel_formul_korumasi_ve_bos_degerler():
+    from openpyxl import load_workbook
+    d = load_workbook(io.BytesIO(to_xlsx(sample_report())))["Ayrıntı"]
+    row = d[5]
+    assert row[1].value == '=HYPERLINK("x")' and row[1].data_type == "s"   # metin olarak saklanır, formül değil
+    assert [c.value for c in row[2:]] == [None, None, None, None]
 
 
 def test_json_onizleme_satir_siniri():

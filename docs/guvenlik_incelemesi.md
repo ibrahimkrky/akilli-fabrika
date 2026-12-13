@@ -119,6 +119,7 @@ Gerçek sahadaki ölçerler bağlanacaksa MQTT 8883 portundan TLS ile açılmal�
 | A02 Kriptografi | Çerez | `HttpOnly`, `SameSite=Strict`; üretimde `Secure`. Belirteç yanıt gövdesinde dönmez |
 | A03 Enjeksiyon | SQL | Bütün sorgular parametreli. f-string ile kurulan sorgularda yalnızca koddaki sabit sütun listeleri kullanılır |
 | A03 Enjeksiyon | CSV | `=`, `+`, `-`, `@` ile başlayan metin hücreleri `'` ile etkisizleştirilir (formül enjeksiyonu) |
+| A03 Enjeksiyon | Excel | Metin hücreleri her zaman metin türüyle yazılır; `=` ile başlasa da formül olarak çalışmaz. XML'de geçersiz denetim karakterleri silinir |
 | A03 Enjeksiyon | PDF | Metinler ReportLab'a verilmeden önce kaçışlanır |
 | A03 Enjeksiyon | XSS | React varsayılan olarak kaçışlar; `dangerouslySetInnerHTML` kullanılmaz. CSP ek bir katman sağlar |
 | A03 Enjeksiyon | Mesajlar | MQTT mesajları Pydantic şemasıyla doğrulanır; geçersizler `rejected_messages` tablosuna yazılır (FR-03) |

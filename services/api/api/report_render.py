@@ -1,6 +1,8 @@
-"""Rapor modeli ve dışa aktarma biçimleri (FR-11): CSV ve PDF. Veritabanına bağlı değildir, birim test edilebilir.
+"""Rapor modeli ve dışa aktarma biçimleri (FR-11): Excel, CSV ve PDF. Veritabanına bağlı değildir, birim test edilebilir.
 
 Bir rapor; özet göstergeler, özet tabloları, isteğe bağlı bir grafik ve ayrıntı tablosundan oluşur.
+* Excel (xlsx) iki sayfalıdır: "Özet" (dönem, göstergeler, özet tabloları, notlar) ve "Ayrıntı" (her satır bir kayıt).
+  Sayılar ve zamanlar hücreye gerçek sayı/tarih olarak yazılır; ondalık ayracı Excel'in kendi dil ayarından gelir.
 * CSV yalnızca ayrıntı tablosunu içerir (her satır bir kayıt; tablolama programında işlenmeye uygun).
   'excel' biçimi Türkçe Excel'in doğrudan açtığı biçimdir: UTF-8 BOM, ';' ayraç, ondalık virgül.
   'standart' biçim programlar içindir: ',' ayraç, ondalık nokta.
@@ -152,6 +154,134 @@ def to_csv(report: Report, excel: bool = True) -> bytes:
     return buf.getvalue().encode("utf-8-sig" if excel else "utf-8")
 
 
+XLSX_FORMATS = {"zaman": "dd.mm.yyyy hh:mm", "tarih": "dd.mm.yyyy", "tl": '#,##0.00 "TL"', "yuzde": "0.0%",
+                "sure": "0.0"}
+XLSX_SHEET_ROWS = 1_048_575     # Excel sayfa sınırı (başlık satırı hariç)
+
+
+def xlsx_value(value, col: Column, tz: ZoneInfo):
+    """Hücreye yazılacak değer: sayılar sayı, zamanlar saat dilimsiz yerel tarih (Excel saat dilimi tutmaz)."""
+    if value is None or value == "":
+        return None
+    k = col.kind
+    if k == "zaman":
+        return value.astimezone(tz).replace(tzinfo=None)
+    if k == "tarih":
+        if isinstance(value, datetime):
+            return value.astimezone(tz).date()
+        return value
+    if k == "sure":
+        return float(value) / 60          # dakika
+    if k in NUMERIC:
+        return float(value)
+    return str(value)
+
+
+def xlsx_number_format(col: Column) -> str | None:
+    if col.kind == "sayi":
+        return "#,##0" if col.digits == 0 else "#,##0." + "0" * col.digits
+    return XLSX_FORMATS.get(col.kind)
+
+
+def to_xlsx(report: Report) -> bytes:
+    from openpyxl import Workbook
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    head_font = Font(bold=True, color="FFFFFF")
+    head_fill = PatternFill("solid", fgColor="2A9D8F")
+    title_font = Font(bold=True, size=14)
+    section_font = Font(bold=True, size=12)
+
+    def put(ws, row, col, value, number_format=None):
+        cell = ws.cell(row=row, column=col)
+        if isinstance(value, str):
+            value = ILLEGAL_CHARACTERS_RE.sub("", value)
+            cell.value = value
+            cell.data_type = "s"          # '=' ile başlasa da formül olarak yorumlanmaz
+        else:
+            cell.value = value
+        if number_format:
+            cell.number_format = number_format
+        return cell
+
+    def header(ws, row, columns):
+        for j, c in enumerate(columns, 1):
+            cell = put(ws, row, j, csv_label(c))
+            cell.font, cell.fill = head_font, head_fill
+            cell.alignment = Alignment(vertical="center", wrap_text=True)
+
+    def write_table(ws, row, t: Table, limit: int | None = None) -> int:
+        header(ws, row, t.columns)
+        formats = [xlsx_number_format(c) for c in t.columns]
+        for r in t.rows[:limit]:
+            row += 1
+            for j, c in enumerate(t.columns, 1):
+                put(ws, row, j, xlsx_value(r.get(c.key), c, report.tz), formats[j - 1])
+        return row
+
+    def fit_widths(ws, minimum=8, maximum=48):
+        widths: dict[int, int] = {}
+        for r in ws.iter_rows():
+            for cell in r:
+                if cell.value is None:
+                    continue
+                v = cell.value
+                n = 16 if isinstance(v, (datetime, date)) else len(str(v)) + 2
+                widths[cell.column] = max(widths.get(cell.column, 0), n)
+        for col, w in widths.items():
+            ws.column_dimensions[get_column_letter(col)].width = max(minimum, min(maximum, w))
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Özet"
+    put(ws, 1, 1, report.title).font = title_font
+    meta = [("Dönem", f"{_period_text(report)} ({report.tz.key})")]
+    if report.resolution:
+        meta.append(("Çözünürlük", report.resolution))
+    meta += list(report.filters)
+    meta.append(("Oluşturan", f"{report.created_by}, {report.created_at.astimezone(report.tz):%d.%m.%Y %H:%M}"))
+    row = 2
+    for label, value in meta:
+        row += 1
+        put(ws, row, 1, label).font = Font(bold=True)
+        put(ws, row, 2, value)
+    if report.kpis:
+        row += 2
+        put(ws, row, 1, "Özet göstergeler").font = section_font
+        for label, value in report.kpis:
+            row += 1
+            put(ws, row, 1, label)
+            put(ws, row, 2, value)
+    for t in report.summary:
+        row += 2
+        put(ws, row, 1, t.title).font = section_font
+        row = write_table(ws, row + 1, t)
+        if t.note:
+            row += 1
+            put(ws, row, 1, t.note).font = Font(italic=True, color="6E7180")
+    if report.notes:
+        row += 2
+        for n in report.notes:
+            put(ws, row, 1, n).font = Font(italic=True, color="6E7180")
+            row += 1
+    fit_widths(ws, maximum=40)
+    ws.column_dimensions["A"].width = max(ws.column_dimensions["A"].width or 0, 24)
+
+    if report.detail:
+        t = report.detail
+        wd = wb.create_sheet("Ayrıntı")
+        last = write_table(wd, 1, t, XLSX_SHEET_ROWS)
+        wd.freeze_panes = "A2"
+        wd.auto_filter.ref = f"A1:{get_column_letter(len(t.columns))}{max(last, 1)}"
+        fit_widths(wd)
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
 def table_json(t: Table, limit: int) -> dict:
     return {"title": t.title, "note": t.note, "total": len(t.rows),
             "columns": [{"key": c.key, "label": c.label, "kind": c.kind, "digits": c.digits} for c in t.columns],
@@ -280,7 +410,7 @@ def to_pdf(report: Report) -> bytes:
         out = [Paragraph(esc(t.title), st["h2"]), tbl]
         notes = [t.note] if t.note else []
         if len(t.rows) > max_rows:
-            notes.append(f"İlk {max_rows} satır gösteriliyor; tüm {len(t.rows)} satır CSV dosyasındadır.")
+            notes.append(f"İlk {max_rows} satır gösteriliyor; tüm {len(t.rows)} satır Excel dosyasındadır.")
         if not t.rows:
             notes.append("Bu aralıkta kayıt yok.")
         out += [Paragraph(esc(n), st["muted"]) for n in notes]

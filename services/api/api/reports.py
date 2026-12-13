@@ -1,4 +1,4 @@
-"""Rapor uçları (FR-11): geçmiş veri, tarih aralığı ve çözünürlük seçilerek sorgulanır; CSV veya PDF indirilir.
+"""Rapor uçları (FR-11): geçmiş veri, tarih aralığı ve çözünürlük seçilerek sorgulanır; Excel, CSV veya PDF indirilir.
 
 Rapor türleri:
 * enerji  — Enerji ve maliyet (makine, hat, tarife dilimi; Denklem 3.8)
@@ -31,7 +31,7 @@ from .alarms import ALARM_SELECT
 from .auth import current_user, require
 from .db import fetch
 from .shiftcal import get_calendar
-from .report_render import Chart, Column, Report, Table, duration_text, to_csv, to_json, to_pdf, tr_number
+from .report_render import Chart, Column, Report, Table, duration_text, to_csv, to_json, to_pdf, to_xlsx, tr_number
 from .tariff import totals
 
 log = logging.getLogger("api.reports")
@@ -509,11 +509,12 @@ async def get_report(
     end: Annotated[datetime | None, Query(alias="to")] = None,
     cozunurluk: str | None = None,
     makine: str | None = None,
-    bicim: Literal["json", "csv", "pdf"] = "json",
+    bicim: Literal["json", "xlsx", "csv", "pdf"] = "json",
     csv_bicimi: Literal["excel", "standart"] = "excel",
     user=Depends(require("rapor_al")),
 ):
-    """Raporu JSON (ekran önizlemesi), CSV (ayrıntı tablosu) veya PDF (özet, grafik ve tablolar) olarak döndürür.
+    """Raporu JSON (ekran önizlemesi), Excel (özet ve ayrıntı sayfaları), CSV (ayrıntı tablosu) veya PDF
+    (özet, grafik ve tablolar) olarak döndürür.
 
     CSV 'excel' biçimi Türkçe Excel içindir (';' ayraç, ondalık virgül, UTF-8 BOM); 'standart' biçim programlar
     içindir (',' ayraç, ondalık nokta). Zamanlar fabrika saat dilimindedir.
@@ -528,7 +529,10 @@ async def get_report(
              len(rep.detail.rows) if rep.detail else 0, user["email"])
     if bicim == "json":
         return to_json(rep)
-    if bicim == "csv":
+    if bicim == "xlsx":
+        content = await run_in_threadpool(to_xlsx, rep)
+        media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    elif bicim == "csv":
         content, media = to_csv(rep, excel=csv_bicimi == "excel"), "text/csv; charset=utf-8"
     else:
         content, media = await run_in_threadpool(to_pdf, rep), "application/pdf"

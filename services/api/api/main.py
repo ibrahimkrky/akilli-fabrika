@@ -1,7 +1,7 @@
 """Backend REST API ve WebSocket (Rapor Tablo 3.5).
 
 Okuma uçları ve canlı veri giriş yapmış her role açıktır; yönetim uçları (admin.py) role göre kısıtlıdır.
-Alarm uçları alarms.py'de, tarife ve maliyet uçları tariff.py'de, rapor uçları (CSV/PDF) reports.py'de.
+Alarm uçları alarms.py'de, tarife ve maliyet uçları tariff.py'de, rapor uçları (Excel/CSV/PDF) reports.py'de.
 """
 from __future__ import annotations
 
