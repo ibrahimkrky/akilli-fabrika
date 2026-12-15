@@ -7,17 +7,17 @@ function Row({ k, name, to }) {
   const dur = (s) => (s == null ? '–' : `${num(s / 60, 0)} dk`)
   return (
     <tr>
-      <td>{to ? <Link to={to}><b>{k.ref}</b></Link> : <b>{name || k.ref}</b>} {to && name}</td>
-      <td className="r">{dur(k.planned_s)}</td>
-      <td className="r">{dur(k.down_s)}</td>
-      <td className="r">{pct(k.availability)}</td>
-      <td className="r">{pct(k.performance)}</td>
-      <td className="r">{pct(k.quality)}</td>
-      <td className="r"><PctPill value={k.oee} color={oeeColor(k.oee)} digits={1} /></td>
-      <td className="r">{num(k.good_parts, 0)}</td>
-      <td className="r">{num(k.scrap_parts, 0)}</td>
-      <td className="r">{num(k.energy_kwh, 1)}</td>
-      <td className="r">{num(k.kwh_per_unit, 3)}</td>
+      <td className="full">{to ? <Link to={to}><b>{k.ref}</b></Link> : <b>{name || k.ref}</b>} {to && name}</td>
+      <td className="r" data-label="Planlı">{dur(k.planned_s)}</td>
+      <td className="r" data-label="Duruş">{dur(k.down_s)}</td>
+      <td className="r" data-label="A">{pct(k.availability)}</td>
+      <td className="r" data-label="P">{pct(k.performance)}</td>
+      <td className="r" data-label="Q">{pct(k.quality)}</td>
+      <td className="r" data-label="OEE"><PctPill value={k.oee} color={oeeColor(k.oee)} digits={1} /></td>
+      <td className="r" data-label="İyi">{num(k.good_parts, 0)}</td>
+      <td className="r" data-label="Fire">{num(k.scrap_parts, 0)}</td>
+      <td className="r" data-label="kWh">{num(k.energy_kwh, 1)}</td>
+      <td className="r" data-label="kWh/adet">{num(k.kwh_per_unit, 3)}</td>
     </tr>
   )
 }
@@ -65,7 +65,7 @@ export default function Oee() {
       </div>
 
       <Card title="Hat ve tesis" sub="Toplam süre ve adetlerden">
-        <table className="table">
+        <table className="table cards thirds">
           {HEAD}
           <tbody>
             {by('hat').map((k) => <Row key={k.ref} k={k} name={lineNames[k.ref]} />)}
@@ -79,7 +79,7 @@ export default function Oee() {
       </Card>
 
       <Card title="Makineler" sub="Vardiyada üretim yapan makineler">
-        <table className="table">
+        <table className="table cards thirds">
           {HEAD}
           <tbody>
             {by('makine').filter((k) => k.oee !== null).map((k) => (

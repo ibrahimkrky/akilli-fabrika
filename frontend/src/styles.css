@@ -379,6 +379,22 @@ input:focus-visible, select:focus-visible { outline-offset: 0; }
 
 /* Geniş tablolar dar ekranda kart içinde yatay kayar */
 .card:has(> .table), .card:has(> .table-scroll) { overflow-x: auto; }
+
+/* Telefonda her satır bir karta dönüşür; sütun adı data-label'dan gelir */
+@media (max-width: 600px) {
+  .table.cards, .table.cards tbody { display: block; }
+  .table.cards thead { display: none; }
+  .table.cards tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .table.cards.thirds tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .table.cards tr:last-child { border-bottom: 0; }
+  .table.cards td { padding: 0; border: 0; text-align: left; }
+  .table.cards tbody tr:hover td { background: none; }
+  .table.cards td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+  .table.cards td.full { grid-column: 1 / -1; }
+  .table.alarms.cards tr.unacked { box-shadow: inset 3px 0 0 var(--bad); padding-left: 12px; }
+  .table.alarms.cards tr.unacked td:first-child { box-shadow: none; }
+  .table.cards .small-btn { width: 100%; min-height: 44px; font-size: 14px; }
+}
 .subnav { overflow-x: auto; scrollbar-width: thin; }
 .subnav a { white-space: nowrap; }
 

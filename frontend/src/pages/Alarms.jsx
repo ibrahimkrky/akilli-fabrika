@@ -66,7 +66,7 @@ function OpenAlarms() {
     return <p className="empty">Açık alarm yok. Tüm makineler kural sınırları içinde çalışıyor.</p>
   }
   return (
-    <table className="table alarms">
+    <table className="table alarms cards">
       <thead>
         <tr><th>Önem</th><th>Kural</th><th>Makine</th><th>Açıldı</th><th className="r">Süre</th><th>Ayrıntı</th><th>Onay</th></tr>
       </thead>
@@ -75,11 +75,11 @@ function OpenAlarms() {
           <tr key={a.id} className={a.acked_at ? 'acked' : 'unacked'}>
             <td><SeverityPill severity={a.severity} /></td>
             <td><b>{a.rule_id}</b> {a.rule_name}</td>
-            <td><Link to={`/makine/${a.machine_id}`}><b>{a.machine_id}</b></Link> <span className="muted">{a.machine_name}</span></td>
-            <td>{dateTime(a.opened_at)}</td>
-            <td className="r">{duration((now - Date.parse(a.opened_at)) / 1000)}</td>
-            <td><Detail a={a} /></td>
-            <td><AckButton alarm={a} /></td>
+            <td className="full"><Link to={`/makine/${a.machine_id}`}><b>{a.machine_id}</b></Link> <span className="muted">{a.machine_name}</span></td>
+            <td data-label="Açıldı">{dateTime(a.opened_at)}</td>
+            <td className="r" data-label="Süre">{duration((now - Date.parse(a.opened_at)) / 1000)}</td>
+            <td className="full"><Detail a={a} /></td>
+            <td className="full"><AckButton alarm={a} /></td>
           </tr>
         ))}
       </tbody>
@@ -129,7 +129,7 @@ function History() {
       {error && <div className="form-error">{error}</div>}
       {data && !data.length && <p className="empty">Bu aralıkta kapanmış alarm yok.</p>}
       {data?.length > 0 && (
-        <table className="table alarms">
+        <table className="table alarms cards">
           <thead>
             <tr><th>Önem</th><th>Kural</th><th>Makine</th><th>Açıldı</th><th>Kapandı</th><th className="r">Süre</th><th>Ayrıntı</th><th>Onay</th></tr>
           </thead>
@@ -138,12 +138,12 @@ function History() {
               <tr key={a.id}>
                 <td><SeverityPill severity={a.severity} /></td>
                 <td><b>{a.rule_id}</b> {a.rule_name}</td>
-                <td><Link to={`/makine/${a.machine_id}`}><b>{a.machine_id}</b></Link></td>
-                <td>{dateTime(a.opened_at)}</td>
-                <td>{dateTime(a.closed_at)}</td>
-                <td className="r">{duration(a.duration_s)}</td>
-                <td><Detail a={a} /></td>
-                <td><AckButton alarm={a} /></td>
+                <td className="full"><Link to={`/makine/${a.machine_id}`}><b>{a.machine_id}</b></Link></td>
+                <td data-label="Açıldı">{dateTime(a.opened_at)}</td>
+                <td data-label="Kapandı">{dateTime(a.closed_at)}</td>
+                <td className="r" data-label="Süre">{duration(a.duration_s)}</td>
+                <td className="full"><Detail a={a} /></td>
+                <td className="full"><AckButton alarm={a} /></td>
               </tr>
             ))}
           </tbody>
